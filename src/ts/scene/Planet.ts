@@ -1,23 +1,22 @@
 // @ts-nocheck
 import * as THREE from 'three';
 
-import ColorGUIHelper from "../utils/ColorGUIHelper";
-import BiomeTexture from '../tools/BiomeTexture'
-import Atmosphere from './Atmosphere'
-import NoiseEnvMap from '../tools/NoiseEnvMap'
-import TextureEnvMap from '../tools/TextureEnvMap'
-import NormalEnvMap from '../tools/NormalEnvMap'
-import RoughnessEnvMap from '../tools/RoughnessEnvMap'
-import Clouds from './Clouds'
-import Glow from './Glow'
-import AtmosphereRing from './AtmosphereRing'
+import ColorGUIHelper from '../utils/ColorGUIHelper';
+import BiomeTexture from '../tools/BiomeTexture';
+import Atmosphere from './Atmosphere';
+import NoiseEnvMap from '../tools/NoiseEnvMap';
+import TextureEnvMap from '../tools/TextureEnvMap';
+import NormalEnvMap from '../tools/NormalEnvMap';
+import RoughnessEnvMap from '../tools/RoughnessEnvMap';
+import Clouds from './Clouds';
+import Glow from './Glow';
+import AtmosphereRing from './AtmosphereRing';
 
 const BASE_WATER_COLOR = new THREE.Color(0.0, 0.4, 0.9);
-const NUM_MAP_PLANE_ON_SPHERE = 6
-const PLANET_RESOLUTION = 1024
+const NUM_MAP_PLANE_ON_SPHERE = 6;
+const PLANET_RESOLUTION = 1024;
 
 export default class Planet extends THREE.Object3D {
-
   constructor(radius = 1000.0) {
     super();
 
@@ -43,13 +42,13 @@ export default class Planet extends THREE.Object3D {
       normalScale: 4.14,
       bumpScale: 1.0,
       displacementScale: 60.0,
-      displayMap: "textureMap",
-      showBiomeMap: false
+      displayMap: 'textureMap',
+      showBiomeMap: false,
     };
     this.params.normalScaleV2 = new THREE.Vector2(this.params.normalScale, this.params.normalScale);
 
     // Noise params — populated on first render(), tweakable via GUI
-    this.heightNoise   = { res1: 1.0, res2: 1.0, resMix: 1.0, mixScale: 0.75, ridgesType: 0 };
+    this.heightNoise = { res1: 1.0, res2: 1.0, resMix: 1.0, mixScale: 0.75, ridgesType: 0 };
     this.moistureNoise = { res1: 1.0, res2: 1.0, resMix: 1.0, mixScale: 0.75, ridgesType: 0 };
 
     this.createInnerPlanet();
@@ -59,14 +58,10 @@ export default class Planet extends THREE.Object3D {
   }
 
   randomWaterColor() {
+    const newColor = new THREE.Color();
 
-    let newColor = new THREE.Color();
-
-    let hsl = BASE_WATER_COLOR.getHSL({ h: 0, s: 0, l: 0 });
-    newColor.setHSL(
-      hsl.h,
-      hsl.s + window.rng() * 0.4 - 0.2,
-      hsl.l + window.rng() * 0.4 - 0.2);
+    const hsl = BASE_WATER_COLOR.getHSL({ h: 0, s: 0, l: 0 });
+    newColor.setHSL(hsl.h, hsl.s + window.rng() * 0.4 - 0.2, hsl.l + window.rng() * 0.4 - 0.2);
 
     return newColor;
   }
@@ -95,30 +90,35 @@ export default class Planet extends THREE.Object3D {
 
     this.materials = [];
     for (let i = 0; i < NUM_MAP_PLANE_ON_SPHERE; ++i) {
-      this.materials.push(new THREE.MeshStandardMaterial({
-        color: new THREE.Color(0xffffff),
-        wireframe: this.params.wireframe,
-        roughness: this.params.roughness,
-        metalness: this.params.metalness,
-        normalScale: this.params.normalScaleV2,
-        bumpScale: this.params.bumpScale,
-        displacementScale: this.params.displacementScale
-      }));
+      this.materials.push(
+        new THREE.MeshStandardMaterial({
+          color: new THREE.Color(0xffffff),
+          wireframe: this.params.wireframe,
+          roughness: this.params.roughness,
+          metalness: this.params.metalness,
+          normalScale: this.params.normalScaleV2,
+          bumpScale: this.params.bumpScale,
+          displacementScale: this.params.displacementScale,
+        })
+      );
     }
 
     this.geometry = new THREE.BoxGeometry(1, 1, 1, 192, 192, 192);
     const pos = this.geometry.attributes.position.array;
     const v = new THREE.Vector3();
     for (let i = 0; i < pos.length; i += 3) {
-      v.set(pos[i], pos[i + 1], pos[i + 2]).normalize().multiplyScalar(this.radius);
-      pos[i] = v.x; pos[i + 1] = v.y; pos[i + 2] = v.z;
+      v.set(pos[i], pos[i + 1], pos[i + 2])
+        .normalize()
+        .multiplyScalar(this.radius);
+      pos[i] = v.x;
+      pos[i + 1] = v.y;
+      pos[i + 2] = v.z;
     }
     this.geometry.attributes.position.needsUpdate = true;
     this.computeGeometry(this.geometry);
     this.sphere = new THREE.Mesh(this.geometry, this.materials);
     this.add(this.sphere);
   }
-
 
   createOuterPlanet() {
     this.clouds = new Clouds();
@@ -135,47 +135,63 @@ export default class Planet extends THREE.Object3D {
   }
 
   createControls() {
-    let planetFolder = gui.addFolder('Planet');
+    const planetFolder = gui.addFolder('Planet');
     planetFolder.open();
 
-    planetFolder.add(this.params, "visible").onChange(value => {
+    planetFolder.add(this.params, 'visible').onChange((value) => {
       this.sphere.visible = value;
     });
 
-    planetFolder.add(this.params, "rotate");
+    planetFolder.add(this.params, 'rotate');
     planetFolder.add(this.params, 'rotationSpeed', -0.01, 0.01);
 
-    planetFolder.add(this.params, "wireframe").onChange(value => {
+    planetFolder.add(this.params, 'wireframe').onChange((value) => {
       this.updateMaterial();
     });
-    planetFolder.add(this.params, "waterLevel", 0, 1.0).listen().onChange(value => {
-      this.updateTexture();
-    });
+    planetFolder
+      .add(this.params, 'waterLevel', 0, 1.0)
+      .listen()
+      .onChange((value) => {
+        this.updateTexture();
+      });
 
-    planetFolder.addColor(new ColorGUIHelper(this.params, "waterColor"), "color").listen().onChange(value => {
-      this.updateTexture();
-    });
+    planetFolder
+      .addColor(new ColorGUIHelper(this.params, 'waterColor'), 'color')
+      .listen()
+      .onChange((value) => {
+        this.updateTexture();
+      });
 
-
-    const unitFields = ["roughness", "metalness", "bumpScale"];
+    const unitFields = ['roughness', 'metalness', 'bumpScale'];
     for (let i = 0; i < unitFields.length; ++i) {
-      planetFolder.add(this.params, unitFields[i], 0.0, 1.0).listen().onChange(value => {
+      planetFolder
+        .add(this.params, unitFields[i], 0.0, 1.0)
+        .listen()
+        .onChange((value) => {
+          this.updateMaterial();
+        });
+    }
+    planetFolder
+      .add(this.params, 'displacementScale', 0.0, 200.0)
+      .listen()
+      .onChange((value) => {
         this.updateMaterial();
       });
-    }
-    planetFolder.add(this.params, "displacementScale", 0.0, 200.0).listen().onChange(value => {
-      this.updateMaterial();
-    });
 
-    planetFolder.add(this.params, "normalScale", -6.0, 6.0).listen().onChange(value => {
-      this.updateMaterial();
-    });
+    planetFolder
+      .add(this.params, 'normalScale', -6.0, 6.0)
+      .listen()
+      .onChange((value) => {
+        this.updateMaterial();
+      });
 
-    planetFolder.add(this.params, "displayMap", ["textureMap", "heightMap", "moistureMap", "normalMap", "roughnessMap"]).onChange(value => {
-      this.updateMaterial();
-    });
+    planetFolder
+      .add(this.params, 'displayMap', ['textureMap', 'heightMap', 'moistureMap', 'normalMap', 'roughnessMap'])
+      .onChange((value) => {
+        this.updateMaterial();
+      });
 
-    planetFolder.add(this.params, "showBiomeMap").onChange(value => {
+    planetFolder.add(this.params, 'showBiomeMap').onChange((value) => {
       if (this.biome) {
         this.biome.visibleCanvas(value);
       }
@@ -184,18 +200,48 @@ export default class Planet extends THREE.Object3D {
     const noiseTypes = { Cloud: 0, Ridged: 1, InvRidged: 2, DomainWarp: 3 };
 
     const heightFolder = planetFolder.addFolder('Height Noise');
-    heightFolder.add(this.heightNoise, 'ridgesType', noiseTypes).name('type').onChange(() => this.reRenderHeight());
-    heightFolder.add(this.heightNoise, 'res1', 0.01, 25.0).name('res1').onChange(() => this.reRenderHeight());
-    heightFolder.add(this.heightNoise, 'res2', 0.01, 25.0).name('res2').onChange(() => this.reRenderHeight());
-    heightFolder.add(this.heightNoise, 'resMix', 0.01, 25.0).name('resMix').onChange(() => this.reRenderHeight());
-    heightFolder.add(this.heightNoise, 'mixScale', 0.1, 5.0).name('mixScale').onChange(() => this.reRenderHeight());
+    heightFolder
+      .add(this.heightNoise, 'ridgesType', noiseTypes)
+      .name('type')
+      .onChange(() => this.reRenderHeight());
+    heightFolder
+      .add(this.heightNoise, 'res1', 0.01, 25.0)
+      .name('res1')
+      .onChange(() => this.reRenderHeight());
+    heightFolder
+      .add(this.heightNoise, 'res2', 0.01, 25.0)
+      .name('res2')
+      .onChange(() => this.reRenderHeight());
+    heightFolder
+      .add(this.heightNoise, 'resMix', 0.01, 25.0)
+      .name('resMix')
+      .onChange(() => this.reRenderHeight());
+    heightFolder
+      .add(this.heightNoise, 'mixScale', 0.1, 5.0)
+      .name('mixScale')
+      .onChange(() => this.reRenderHeight());
 
     const moistureFolder = planetFolder.addFolder('Moisture Noise');
-    moistureFolder.add(this.moistureNoise, 'ridgesType', noiseTypes).name('type').onChange(() => this.reRenderMoisture());
-    moistureFolder.add(this.moistureNoise, 'res1', 0.01, 25.0).name('res1').onChange(() => this.reRenderMoisture());
-    moistureFolder.add(this.moistureNoise, 'res2', 0.01, 25.0).name('res2').onChange(() => this.reRenderMoisture());
-    moistureFolder.add(this.moistureNoise, 'resMix', 0.01, 25.0).name('resMix').onChange(() => this.reRenderMoisture());
-    moistureFolder.add(this.moistureNoise, 'mixScale', 0.1, 5.0).name('mixScale').onChange(() => this.reRenderMoisture());
+    moistureFolder
+      .add(this.moistureNoise, 'ridgesType', noiseTypes)
+      .name('type')
+      .onChange(() => this.reRenderMoisture());
+    moistureFolder
+      .add(this.moistureNoise, 'res1', 0.01, 25.0)
+      .name('res1')
+      .onChange(() => this.reRenderMoisture());
+    moistureFolder
+      .add(this.moistureNoise, 'res2', 0.01, 25.0)
+      .name('res2')
+      .onChange(() => this.reRenderMoisture());
+    moistureFolder
+      .add(this.moistureNoise, 'resMix', 0.01, 25.0)
+      .name('resMix')
+      .onChange(() => this.reRenderMoisture());
+    moistureFolder
+      .add(this.moistureNoise, 'mixScale', 0.1, 5.0)
+      .name('mixScale')
+      .onChange(() => this.reRenderMoisture());
   }
 
   update() {
@@ -230,13 +276,13 @@ export default class Planet extends THREE.Object3D {
   render() {
     this.seed = this.randRange(0, 1) * 1000.0;
     this.params.waterLevel = this.randRange(0.1, 0.5);
-    let rndWaterColor = this.randomWaterColor();
+    const rndWaterColor = this.randomWaterColor();
     this.params.waterColor.setRGB(rndWaterColor.r, rndWaterColor.g, rndWaterColor.b);
 
     this.clouds.resolution = this.resolution;
     this.updateNormalScaleForRes(this.resolution);
 
-    this.biome.generateTexture({waterLevel: this.params.waterLevel});
+    this.biome.generateTexture({ waterLevel: this.params.waterLevel });
     this.clouds.randomize();
     this.atmosphere.randomize();
     // Tint atmosphere toward water colour for visual cohesion
@@ -257,7 +303,7 @@ export default class Planet extends THREE.Object3D {
       res2: this.randRange(resMin, resMax),
       resMix: this.randRange(resMin, resMax),
       mixScale: this.randRange(0.5, 1.0),
-      ridgesType: Math.floor(this.randRange(0, 4))
+      ridgesType: Math.floor(this.randRange(0, 4)),
     });
     this.heightMap.render({ seed: this.seed, resolution: this.resolution, ...this.heightNoise });
 
@@ -274,7 +320,7 @@ export default class Planet extends THREE.Object3D {
       seed: this.seed,
       resolution: this.resolution,
       heightMaps: this.heightMaps,
-      waterLevel: this.params.waterLevel
+      waterLevel: this.params.waterLevel,
     });
 
     const resMod = this.randRange(2, 5);
@@ -286,20 +332,24 @@ export default class Planet extends THREE.Object3D {
       res2: this.randRange(resMin, resMax),
       resMix: this.randRange(resMin, resMax),
       mixScale: this.randRange(0.5, 1.0),
-      ridgesType: Math.floor(this.randRange(0, 4))
+      ridgesType: Math.floor(this.randRange(0, 4)),
     });
-    this.moistureMap.render({ seed: this.seed * this.seed, resolution: this.resolution, ...this.moistureNoise });
+    this.moistureMap.render({
+      seed: this.seed * this.seed,
+      resolution: this.resolution,
+      ...this.moistureNoise,
+    });
 
     this.normalMap.render({
       resolution: this.resolution,
       waterLevel: this.params.waterLevel,
       heightMaps: this.heightMaps,
-      textureMaps: this.textureMaps
+      textureMaps: this.textureMaps,
     });
 
     // CLOUDS
     this.clouds.render({
-      waterLevel: this.params.waterLevel
+      waterLevel: this.params.waterLevel,
     });
 
     window.renderQueue.addCallback(() => {
@@ -311,7 +361,7 @@ export default class Planet extends THREE.Object3D {
     this.params.normalScaleV2.set(this.params.normalScale, this.params.normalScale);
 
     for (let i = 0; i < NUM_MAP_PLANE_ON_SPHERE; ++i) {
-      let material = this.materials[i];
+      const material = this.materials[i];
       material.wireframe = this.params.wireframe;
       material.roughness = this.params.roughness;
       material.metalness = this.params.metalness;
@@ -326,20 +376,20 @@ export default class Planet extends THREE.Object3D {
       material.displacementMap = null;
       material.bumpMap = null;
 
-      if (this.params.displayMap === "textureMap") {
+      if (this.params.displayMap === 'textureMap') {
         material.map = this.textureMaps[i];
         material.normalMap = this.normalMaps[i];
         material.roughnessMap = this.roughnessMaps[i];
         material.metalnessMap = this.roughnessMaps[i];
         material.displacementMap = this.heightMaps[i];
         material.bumpMap = this.heightMaps[i];
-      } else if (this.params.displayMap === "heightMap") {
+      } else if (this.params.displayMap === 'heightMap') {
         material.map = this.heightMaps[i];
-      } else if (this.params.displayMap === "moistureMap") {
+      } else if (this.params.displayMap === 'moistureMap') {
         material.map = this.moistureMaps[i];
-      } else if (this.params.displayMap === "normalMap") {
+      } else if (this.params.displayMap === 'normalMap') {
         material.map = this.normalMaps[i];
-      } else if (this.params.displayMap === "roughnessMap") {
+      } else if (this.params.displayMap === 'roughnessMap') {
         material.map = this.roughnessMaps[i];
       }
 
@@ -351,27 +401,43 @@ export default class Planet extends THREE.Object3D {
     this.heightMap.render({ seed: this.seed, resolution: this.resolution, ...this.heightNoise });
     window.renderQueue.addCallback(() => {
       this.textureMap.render({
-        resolution: this.resolution, heightMaps: this.heightMaps, moistureMaps: this.moistureMaps,
-        biomeMap: this.biome.texture, waterLevel: this.params.waterLevel, waterColor: this.params.waterColor
+        resolution: this.resolution,
+        heightMaps: this.heightMaps,
+        moistureMaps: this.moistureMaps,
+        biomeMap: this.biome.texture,
+        waterLevel: this.params.waterLevel,
+        waterColor: this.params.waterColor,
       });
       this.normalMap.render({
-        resolution: this.resolution, waterLevel: this.params.waterLevel,
-        heightMaps: this.heightMaps, textureMaps: this.textureMaps
+        resolution: this.resolution,
+        waterLevel: this.params.waterLevel,
+        heightMaps: this.heightMaps,
+        textureMaps: this.textureMaps,
       });
       this.roughnessMap.render({
-        seed: this.seed, resolution: this.resolution,
-        heightMaps: this.heightMaps, waterLevel: this.params.waterLevel
+        seed: this.seed,
+        resolution: this.resolution,
+        heightMaps: this.heightMaps,
+        waterLevel: this.params.waterLevel,
       });
       window.renderQueue.addCallback(() => this.updateMaterial());
     });
   }
 
   reRenderMoisture() {
-    this.moistureMap.render({ seed: this.seed * this.seed, resolution: this.resolution, ...this.moistureNoise });
+    this.moistureMap.render({
+      seed: this.seed * this.seed,
+      resolution: this.resolution,
+      ...this.moistureNoise,
+    });
     window.renderQueue.addCallback(() => {
       this.textureMap.render({
-        resolution: this.resolution, heightMaps: this.heightMaps, moistureMaps: this.moistureMaps,
-        biomeMap: this.biome.texture, waterLevel: this.params.waterLevel, waterColor: this.params.waterColor
+        resolution: this.resolution,
+        heightMaps: this.heightMaps,
+        moistureMaps: this.moistureMaps,
+        biomeMap: this.biome.texture,
+        waterLevel: this.params.waterLevel,
+        waterColor: this.params.waterColor,
       });
       window.renderQueue.addCallback(() => this.updateMaterial());
     });
@@ -392,8 +458,8 @@ export default class Planet extends THREE.Object3D {
   }
 
   randRange(low, high) {
-    let range = high - low;
-    let n = window.rng() * range;
+    const range = high - low;
+    const n = window.rng() * range;
     return low + n;
   }
 
@@ -403,4 +469,3 @@ export default class Planet extends THREE.Object3D {
     geometry.computeBoundingBox();
   }
 }
-

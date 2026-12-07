@@ -2,11 +2,10 @@
 import * as THREE from 'three';
 import AbstractEnvMap from './AbstractEnvMap';
 
-import vertShader from '!raw-loader!glslify-loader!../shaders/texture.vert'
-import fragShader from '!raw-loader!glslify-loader!../shaders/roughnessMap.frag'
+import vertShader from '!raw-loader!glslify-loader!../shaders/texture.vert';
+import fragShader from '!raw-loader!glslify-loader!../shaders/roughnessMap.frag';
 
 export default class RoughnessEnvMap extends AbstractEnvMap {
-
   constructor() {
     super();
   }
@@ -15,19 +14,21 @@ export default class RoughnessEnvMap extends AbstractEnvMap {
   setupMaterials() {
     this.materials = [];
     for (let i = 0; i < 6; ++i) {
-      this.materials.push(new THREE.ShaderMaterial({
-        uniforms: {
-          index: {type: "i", value: i},
-          seed: {type: "f", value: 0},
-          resolution: {type: "f", value: 0},
-          waterLevel: {type: "f", value: 0},
-          heightMap: {type: "t", value: new THREE.Texture()}
-        },
-        vertexShader: vertShader,
-        fragmentShader: fragShader,
-        transparent: true,
-        depthWrite: false
-      }));
+      this.materials.push(
+        new THREE.ShaderMaterial({
+          uniforms: {
+            index: { type: 'i', value: i },
+            seed: { type: 'f', value: 0 },
+            resolution: { type: 'f', value: 0 },
+            waterLevel: { type: 'f', value: 0 },
+            heightMap: { type: 't', value: new THREE.Texture() },
+          },
+          vertexShader: vertShader,
+          fragmentShader: fragShader,
+          transparent: true,
+          depthWrite: false,
+        })
+      );
     }
   }
 
@@ -46,4 +47,3 @@ export default class RoughnessEnvMap extends AbstractEnvMap {
     }
   }
 }
-

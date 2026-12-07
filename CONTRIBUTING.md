@@ -6,15 +6,15 @@ Technical reference for contributors. For a user-facing overview see [README.md]
 
 ## Tech Stack
 
-| Layer | Technology | Version |
-| --- | --- | --- |
-| Rendering | [Three.js](https://threejs.org/), WebGL | r186+ |
-| Shaders | GLSL via [glslify](https://github.com/glslify/glslify) | 7.x |
-| Noise (CPU) | `simplex-noise`, `alea`, `seedrandom` | — |
-| Noise (GPU) | `glsl-noise`, `glsl-worley`, `glsl-atmosphere` | — |
-| UI | `lil-gui`, Bootstrap 5 | — |
-| Build | Webpack 5, Babel 8, TypeScript 7 | — |
-| Dev server | webpack-dev-server 6 | — |
+| Layer       | Technology                                             | Version |
+| ----------- | ------------------------------------------------------ | ------- |
+| Rendering   | [Three.js](https://threejs.org/), WebGL                | r186+   |
+| Shaders     | GLSL via [glslify](https://github.com/glslify/glslify) | 7.x     |
+| Noise (CPU) | `simplex-noise`, `alea`, `seedrandom`                  | —       |
+| Noise (GPU) | `glsl-noise`, `glsl-worley`, `glsl-atmosphere`         | —       |
+| UI          | `lil-gui`, Bootstrap 5                                 | —       |
+| Build       | Webpack 5, Babel 8, TypeScript 7                       | —       |
+| Dev server  | webpack-dev-server 6                                   | —       |
 
 ---
 
@@ -62,22 +62,22 @@ Each new seed runs the following sequence, orchestrated by `RenderQueue` to seri
 
 Shaders live in `src/ts/shaders/` and are bundled by `glslify-loader` + `raw-loader`. glslify `#pragma glslify` imports are used for reusable noise and utility partials:
 
-| Partial | Purpose |
-| --- | --- |
-| `noise.*` | Simplex 2D/3D noise base |
-| `noiseMap.*` | FBM variants (Ridged, Domain-Warp, Cloud) |
-| `normalMap.*` | Finite-difference normal from height field |
-| `roughnessMap.*` | Roughness from height + slope |
-| `flowNoiseMap.*` | Flow-distorted noise for clouds/nebula |
-| `textureMap.*` | Biome colour lookup |
-| `stars.*` | Star field density from noise |
-| `water.*` | Specular water layer |
-| `atmosphere.*` | Rayleigh + Mie scattering |
-| `atmosRing.*` | Ring scattering variant |
-| `glow.*` | Additive glow pass |
-| `cityLights.*` | Night-side emissive layer |
-| `nebulaMap.*` | Layered nebula noise |
-| `cloudMap.*` / `clouds.*` | Cloud env map + cloud shell |
+| Partial                   | Purpose                                    |
+| ------------------------- | ------------------------------------------ |
+| `noise.*`                 | Simplex 2D/3D noise base                   |
+| `noiseMap.*`              | FBM variants (Ridged, Domain-Warp, Cloud)  |
+| `normalMap.*`             | Finite-difference normal from height field |
+| `roughnessMap.*`          | Roughness from height + slope              |
+| `flowNoiseMap.*`          | Flow-distorted noise for clouds/nebula     |
+| `textureMap.*`            | Biome colour lookup                        |
+| `stars.*`                 | Star field density from noise              |
+| `water.*`                 | Specular water layer                       |
+| `atmosphere.*`            | Rayleigh + Mie scattering                  |
+| `atmosRing.*`             | Ring scattering variant                    |
+| `glow.*`                  | Additive glow pass                         |
+| `cityLights.*`            | Night-side emissive layer                  |
+| `nebulaMap.*`             | Layered nebula noise                       |
+| `cloudMap.*` / `clouds.*` | Cloud env map + cloud shell                |
 
 ---
 
@@ -85,17 +85,17 @@ Shaders live in `src/ts/shaders/` and are bundled by `glslify-loader` + `raw-loa
 
 All extend `AbstractCanvasTexture` or `AbstractEnvMap`:
 
-| Class | Output |
-| --- | --- |
-| `BiomeTexture` | Colour + displacement cube map |
-| `NormalEnvMap` | Normal cube map from height |
-| `RoughnessEnvMap` | Roughness cube map |
-| `CloudEnvMap` | Cloud density cube map |
-| `NebulaEnvMap` | Nebula colour cube map |
-| `NoiseEnvMap` | Raw noise cube map (shared base) |
-| `StarEnvMap` | Star field cube map |
-| `SunTexture` | 2D sun disc texture |
-| `TextureEnvMap` | Passthrough from an external image |
+| Class             | Output                             |
+| ----------------- | ---------------------------------- |
+| `BiomeTexture`    | Colour + displacement cube map     |
+| `NormalEnvMap`    | Normal cube map from height        |
+| `RoughnessEnvMap` | Roughness cube map                 |
+| `CloudEnvMap`     | Cloud density cube map             |
+| `NebulaEnvMap`    | Nebula colour cube map             |
+| `NoiseEnvMap`     | Raw noise cube map (shared base)   |
+| `StarEnvMap`      | Star field cube map                |
+| `SunTexture`      | 2D sun disc texture                |
+| `TextureEnvMap`   | Passthrough from an external image |
 
 ---
 

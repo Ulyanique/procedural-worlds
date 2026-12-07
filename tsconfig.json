@@ -16,6 +16,6 @@
       "@/*": ["./src/ts/*"]
     }
   },
-  "include": ["src/ts/**/*", "src/types/**/*"],
+  "include": ["src/ts/**/*", "src/types/**/*", "tests/**/*", "tools/**/*.mjs"],
   "exclude": ["node_modules", "dist"]
 }

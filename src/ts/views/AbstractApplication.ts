@@ -1,13 +1,12 @@
 // @ts-nocheck
-import * as THREE from "three";
+import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import GUI from 'lil-gui';
-import * as Stats from 'stats.js';
-import RenderQueue from "../utils/RenderQueue";
+import Stats from 'stats.js';
+import RenderQueue from '../utils/RenderQueue';
 
 export default class AbstractApplication {
-
   constructor(opts = {}) {
     this.renderQueue = new RenderQueue();
     window.renderQueue = this.renderQueue;
@@ -26,7 +25,7 @@ export default class AbstractApplication {
     this._camera.lookAt(new THREE.Vector3(0, 0, 0));
     window.camera = this._camera;
 
-    this._renderer = new THREE.WebGLRenderer({antialias: false, alpha: true});
+    this._renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
     this._renderer.setPixelRatio(window.devicePixelRatio);
     this._renderer.sortObjects = false;
     this._renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -61,9 +60,13 @@ export default class AbstractApplication {
     this.gui.open();
 
     window.addEventListener('resize', this.onWindowResize.bind(this), false);
-    window.addEventListener('keydown', (e) => {
-      this.onKeyDown(e)
-    }, false);
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        this.onKeyDown(e);
+      },
+      false
+    );
   }
 
   init() {
@@ -75,35 +78,35 @@ export default class AbstractApplication {
   }
 
   _createControls() {
-    let lightFolder = this.gui.addFolder('Lighting');
+    const lightFolder = this.gui.addFolder('Lighting');
 
-    this.sunColor = {r: 255, g: 255, b: 255};
-    lightFolder.addColor(this, "sunColor").onChange(value => {
+    this.sunColor = { r: 255, g: 255, b: 255 };
+    lightFolder.addColor(this, 'sunColor').onChange((value) => {
       this.directionalLight.color.r = this.sunColor.r / 255;
       this.directionalLight.color.g = this.sunColor.g / 255;
       this.directionalLight.color.b = this.sunColor.b / 255;
     });
 
-    lightFolder.add(this.directionalLight, "intensity", 0.0, 3.0);
+    lightFolder.add(this.directionalLight, 'intensity', 0.0, 3.0);
 
-    this.ambientColor = {r: 255, g: 255, b: 255};
-    lightFolder.addColor(this, "ambientColor").onChange(value => {
+    this.ambientColor = { r: 255, g: 255, b: 255 };
+    lightFolder.addColor(this, 'ambientColor').onChange((value) => {
       this.ambientLight.color.r = this.ambientColor.r / 255;
       this.ambientLight.color.g = this.ambientColor.g / 255;
       this.ambientLight.color.b = this.ambientColor.b / 255;
     });
 
-    lightFolder.add(this.ambientLight, "intensity", 0.0, 2.0);
+    lightFolder.add(this.ambientLight, 'intensity', 0.0, 2.0);
 
-    let cameraFolder = this.gui.addFolder('Camera');
+    const cameraFolder = this.gui.addFolder('Camera');
 
-    cameraFolder.add(this._controls, "autoRotate").name('rotate');
+    cameraFolder.add(this._controls, 'autoRotate').name('rotate');
     cameraFolder.add(this._camera.position, 'x').name('Camera X').min(-10000).max(10000).step(0.5);
     cameraFolder.add(this._camera.position, 'y').name('Camera Y').min(-10000).max(10000).step(0.5);
     cameraFolder.add(this._camera.position, 'z').name('Camera Z').min(-10000).max(10000).step(0.5);
 
-    cameraFolder.add(this._camera, "fov", 20, 120).onChange(value => {
-      this._camera.updateProjectionMatrix()
+    cameraFolder.add(this._camera, 'fov', 20, 120).onChange((value) => {
+      this._camera.updateProjectionMatrix();
     });
   }
 
@@ -121,14 +124,14 @@ export default class AbstractApplication {
 
   onKeyDown(e) {
     if (e.keyCode === '72') {
-      var brandTag = document.getElementById("brandTag");
-      var infoBoxHolder = document.getElementById("infoBoxHolder");
-      if (brandTag.style.visibility === "hidden") {
-        brandTag.style.visibility = "visible";
-        infoBoxHolder.style.visibility = "visible";
+      var brandTag = document.getElementById('brandTag');
+      var infoBoxHolder = document.getElementById('infoBoxHolder');
+      if (brandTag.style.visibility === 'hidden') {
+        brandTag.style.visibility = 'visible';
+        infoBoxHolder.style.visibility = 'visible';
       } else {
-        brandTag.style.visibility = "hidden";
-        infoBoxHolder.style.visibility = "hidden";
+        brandTag.style.visibility = 'hidden';
+        infoBoxHolder.style.visibility = 'hidden';
       }
     }
   }

@@ -1,6 +1,5 @@
 // @ts-nocheck
 export default class ColorGUIHelper {
-
   constructor(object, prop) {
     this.object = object;
     this.prop = prop;

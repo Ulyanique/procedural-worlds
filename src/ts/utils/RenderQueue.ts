@@ -1,8 +1,7 @@
 // @ts-nocheck
-import LoadingBar from '../views/LoadingBar'
+import LoadingBar from '../views/LoadingBar';
 
 export default class RenderQueue {
-
   constructor() {
     this.actions = [];
     this.callbacks = [];
@@ -39,8 +38,8 @@ export default class RenderQueue {
   }
 
   doNextAction() {
-    let thisTime = Date.now();
-    let totalTime = thisTime - this.lastTime;
+    const thisTime = Date.now();
+    const totalTime = thisTime - this.lastTime;
 
     this.lastTime = thisTime;
     this.actions[0]();

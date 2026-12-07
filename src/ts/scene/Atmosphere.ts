@@ -1,13 +1,12 @@
 // @ts-nocheck
 import * as THREE from 'three';
 
-import ColorGUIHelper from "../utils/ColorGUIHelper";
+import ColorGUIHelper from '../utils/ColorGUIHelper';
 
-import vertShader from '!raw-loader!glslify-loader!../shaders/planet.vert'
-import fragShader from '!raw-loader!glslify-loader!../shaders/atmos.frag'
+import vertShader from '!raw-loader!glslify-loader!../shaders/planet.vert';
+import fragShader from '!raw-loader!glslify-loader!../shaders/atmos.frag';
 
 export default class Atmosphere extends THREE.Object3D {
-
   constructor(radius = 1120.0) {
     super();
 
@@ -23,24 +22,24 @@ export default class Atmosphere extends THREE.Object3D {
       atmo2: 0.5,
       atmo3: 1.0,
       atmo4: 0.25,
-      atmo5: 0.01
+      atmo5: 0.01,
     };
 
     this.material = new THREE.ShaderMaterial({
       uniforms: {
-        "time": {type: "f", value: this.time},
-        "atmo1": {type: "f", value: this.params.atmo1},
-        "atmo2": {type: "f", value: this.params.atmo2},
-        "atmo3": {type: "f", value: this.params.atmo3},
-        "atmo4": {type: "f", value: this.params.atmo4},
-        "atmo5": {type: "f", value: this.params.atmo5},
-        "alpha": {type: "f", value: this.params.opacity},
-        "color": {type: "c", value: this.params.color}
+        time: { type: 'f', value: this.time },
+        atmo1: { type: 'f', value: this.params.atmo1 },
+        atmo2: { type: 'f', value: this.params.atmo2 },
+        atmo3: { type: 'f', value: this.params.atmo3 },
+        atmo4: { type: 'f', value: this.params.atmo4 },
+        atmo5: { type: 'f', value: this.params.atmo5 },
+        alpha: { type: 'f', value: this.params.opacity },
+        color: { type: 'c', value: this.params.color },
       },
       vertexShader: vertShader,
       fragmentShader: fragShader,
       transparent: true,
-      blending: THREE.AdditiveBlending
+      blending: THREE.AdditiveBlending,
     });
 
     this.geometry = new THREE.IcosahedronGeometry(this.radius, 7);
@@ -52,25 +51,36 @@ export default class Atmosphere extends THREE.Object3D {
   }
 
   createControls() {
-    let atmosFolder = window.gui.addFolder('Atmosphere');
+    const atmosFolder = window.gui.addFolder('Atmosphere');
 
-    atmosFolder.add(this.params, "visible").onChange(value => {
+    atmosFolder.add(this.params, 'visible').onChange((value) => {
       this.sphere.visible = value;
     });
 
-    atmosFolder.addColor(new ColorGUIHelper(this.params, "color"), "color").listen().onChange(value => {
-      this.updateMaterial();
-    });
-
-    atmosFolder.add(this.params, "opacity", 0.0, 1.0).step(0.01).listen().onChange(value => {
-      this.updateMaterial();
-    });
-
-    const atmosFields = ["atmo1", "atmo2", "atmo3", "atmo4", "atmo5"];
-    for (let i = 0; i < atmosFields.length; ++i) {
-      atmosFolder.add(this.params, atmosFields[i], 0.0, 3.0).step(0.01).listen().onChange(value => {
+    atmosFolder
+      .addColor(new ColorGUIHelper(this.params, 'color'), 'color')
+      .listen()
+      .onChange((value) => {
         this.updateMaterial();
       });
+
+    atmosFolder
+      .add(this.params, 'opacity', 0.0, 1.0)
+      .step(0.01)
+      .listen()
+      .onChange((value) => {
+        this.updateMaterial();
+      });
+
+    const atmosFields = ['atmo1', 'atmo2', 'atmo3', 'atmo4', 'atmo5'];
+    for (let i = 0; i < atmosFields.length; ++i) {
+      atmosFolder
+        .add(this.params, atmosFields[i], 0.0, 3.0)
+        .step(0.01)
+        .listen()
+        .onChange((value) => {
+          this.updateMaterial();
+        });
     }
   }
 
@@ -91,17 +101,13 @@ export default class Atmosphere extends THREE.Object3D {
   }
 
   randRange(low, high) {
-    let range = high - low;
-    let n = window.rng() * range;
+    const range = high - low;
+    const n = window.rng() * range;
     return low + n;
   }
 
   randomizeColor() {
-    this.params.color.setRGB(
-      this.randRange(0.5, 1.0),
-      this.randRange(0.5, 1.0),
-      this.randRange(0.5, 1.0)
-    );
+    this.params.color.setRGB(this.randRange(0.5, 1.0), this.randRange(0.5, 1.0), this.randRange(0.5, 1.0));
 
     this.updateMaterial();
   }
@@ -116,4 +122,3 @@ export default class Atmosphere extends THREE.Object3D {
     this.randomizeColor();
   }
 }
-

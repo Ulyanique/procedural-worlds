@@ -2,11 +2,10 @@
 import * as THREE from 'three';
 import AbstractEnvMap from './AbstractEnvMap';
 
-import vertShader from '!raw-loader!glslify-loader!../shaders/texture.vert'
-import fragShader from '!raw-loader!glslify-loader!../shaders/textureMap.frag'
+import vertShader from '!raw-loader!glslify-loader!../shaders/texture.vert';
+import fragShader from '!raw-loader!glslify-loader!../shaders/textureMap.frag';
 
 export default class TextureEnvMap extends AbstractEnvMap {
-
   constructor() {
     super();
   }
@@ -15,19 +14,21 @@ export default class TextureEnvMap extends AbstractEnvMap {
   setupMaterials() {
     this.materials = [];
     for (let i = 0; i < 6; ++i) {
-      this.materials.push(new THREE.ShaderMaterial({
-        uniforms: {
-          biomeMap: {type: "t", value: new THREE.Texture()},
-          heightMap: {type: "t", value: new THREE.Texture()},
-          moistureMap: {type: "t", value: new THREE.Texture()},
-          waterLevel: {type: "f", value: 0},
-          waterColor: {type: "c", value: new THREE.Color(0.0, 0.4, 0.9)}
-        },
-        vertexShader: vertShader,
-        fragmentShader: fragShader,
-        transparent: true,
-        depthWrite: false
-      }));
+      this.materials.push(
+        new THREE.ShaderMaterial({
+          uniforms: {
+            biomeMap: { type: 't', value: new THREE.Texture() },
+            heightMap: { type: 't', value: new THREE.Texture() },
+            moistureMap: { type: 't', value: new THREE.Texture() },
+            waterLevel: { type: 'f', value: 0 },
+            waterColor: { type: 'c', value: new THREE.Color(0.0, 0.4, 0.9) },
+          },
+          vertexShader: vertShader,
+          fragmentShader: fragShader,
+          transparent: true,
+          depthWrite: false,
+        })
+      );
     }
   }
 

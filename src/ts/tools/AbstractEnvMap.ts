@@ -4,7 +4,6 @@ import * as THREE from 'three';
 const texResolution = 1024;
 
 export default class AbstractEnvMap {
-
   constructor() {
     this.materials = [];
     this.maps = [];
@@ -17,12 +16,23 @@ export default class AbstractEnvMap {
     this.setupMaterials();
 
     for (let i = 0; i < 6; ++i) {
-      this.textures.push(new THREE.WebGLRenderTarget(texResolution, texResolution, {
-        minFilter: THREE.LinearFilter,
-        magFilter: THREE.LinearFilter,
-        format: THREE.RGBAFormat
-      }));
-      this.textureCameras.push(new THREE.OrthographicCamera(-texResolution / 2, texResolution / 2, texResolution / 2, -texResolution / 2, -100, 100));
+      this.textures.push(
+        new THREE.WebGLRenderTarget(texResolution, texResolution, {
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          format: THREE.RGBAFormat,
+        })
+      );
+      this.textureCameras.push(
+        new THREE.OrthographicCamera(
+          -texResolution / 2,
+          texResolution / 2,
+          texResolution / 2,
+          -texResolution / 2,
+          -100,
+          100
+        )
+      );
       this.textureCameras[i].position.z = 10;
 
       this.textureScenes.push(new THREE.Scene());
@@ -51,7 +61,7 @@ export default class AbstractEnvMap {
   render(props) {
     this.updateMaterials(props);
 
-    let resolution = props.resolution;
+    const resolution = props.resolution;
     for (let i = 0; i < 6; ++i) {
       window.renderQueue.addAction(() => {
         this.textures[i].setSize(resolution, resolution);
@@ -61,8 +71,7 @@ export default class AbstractEnvMap {
         this.textureCameras[i].top = resolution / 2;
         this.textureCameras[i].bottom = -resolution / 2;
         this.textureCameras[i].updateProjectionMatrix();
-        if (this.geometries[i])
-          this.geometries[i].dispose();
+        if (this.geometries[i]) this.geometries[i].dispose();
         this.geometries[i] = new THREE.PlaneGeometry(resolution, resolution);
         this.planes[i].geometry = this.geometries[i];
         window.renderer.setRenderTarget(this.textures[i]);

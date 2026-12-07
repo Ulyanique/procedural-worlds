@@ -1,8 +1,8 @@
 // Mixins
 @mixin transition-all() {
-  -webkit-transition: all .35s;
-  -moz-transition: all .35s;
-  transition: all .35s;
+  -webkit-transition: all 0.35s;
+  -moz-transition: all 0.35s;
+  transition: all 0.35s;
 }
 
 @mixin background-cover() {

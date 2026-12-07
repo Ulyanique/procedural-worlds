@@ -18,11 +18,15 @@
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
     "dev": "cross-env NODE_ENV=dev webpack serve --progress --open --config webpack.config.js",
-    "lint": "eslint src/ts",
+    "lint": "eslint src/ts tests",
     "lint:fix": "npm run lint -- --fix",
     "start": "npm run dev",
     "watch": "npm run dev",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
     "prepare": "husky"
   },
   "dependencies": {
@@ -45,6 +49,9 @@
     "@babel/plugin-transform-class-properties": "^8.0.1",
     "@babel/preset-env": "^8.0.7",
     "@babel/preset-typescript": "^8.0.7",
+    "@napi-rs/canvas": "^1.2.1",
+    "@sparticuz/chromium": "^158.0.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "babel-loader": "^10.1.1",
     "copy-webpack-plugin": "^14.0.0",
     "core-js": "^3.40.0",
@@ -71,16 +78,19 @@
     "html-webpack-plugin": "^5.6.3",
     "husky": "^9.1.7",
     "ify-loader": "^1.0.4",
+    "jsdom": "^31.0.1",
     "lint-staged": "^17.0.0",
     "mini-css-extract-plugin": "^2.9.2",
     "nice-color-palettes": "^4.0.0",
     "parse-color": "^1.0.0",
+    "playwright-core": "^1.65.2",
     "prettier": "^3.5.0",
     "raw-loader": "^4.0.2",
     "sass": "^1.106.1",
     "sass-loader": "^17.1.0",
     "terser-webpack-plugin": "^5.3.11",
     "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
     "webpack": "^5.112.2",
     "webpack-cli": "^7.2.3",
     "webpack-dev-server": "^6.1.0",
@@ -110,11 +120,12 @@
     }
   },
   "lint-staged": {
-    "package.json": [
+    "*.{ts,js,mjs}": [
+      "eslint --fix",
       "prettier --write"
     ],
-    "*.js": [
-      "eslint --fix"
+    "*.{json,md,scss,html}": [
+      "prettier --write"
     ]
   },
   "semistandard": {

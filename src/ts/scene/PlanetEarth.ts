@@ -16,13 +16,7 @@ const imgWater = require('../../assets/textures/terrain/water1.jpg');
 const imgWaterNormals = require('../../assets/textures/terrain/water_normals1.jpg');
 
 export default class PlanetEarth extends THREE.Object3D {
-  constructor(
-    random,
-    radius = 1000.0,
-    detail = 6,
-    widthSegments = 64,
-    heightSegments = 64
-  ) {
+  constructor(random, radius = 1000.0, detail = 6, widthSegments = 64, heightSegments = 64) {
     super();
 
     this.random = random;
@@ -38,7 +32,7 @@ export default class PlanetEarth extends THREE.Object3D {
         speed: 0.000005,
         roughness: 0.01137,
         lacunarity: 0.00125,
-        rotation: new THREE.Vector3(0.0, 0.003, 0.000)
+        rotation: new THREE.Vector3(0.0, 0.003, 0.0),
       },
 
       // Ocean
@@ -53,17 +47,17 @@ export default class PlanetEarth extends THREE.Object3D {
       clouds: {
         visible: true,
         radius: radius * 1.035,
-        speed: 0.00002140,
+        speed: 0.0000214,
         rangeFactor: 0.29,
         smoothness: 2.6,
-        rotation: new THREE.Vector3(0.000053, -0.00138, 0.00003)
+        rotation: new THREE.Vector3(0.000053, -0.00138, 0.00003),
       },
 
       // Atmosphere
       atmosphere: {
         visible: true,
         radius: radius * 1.025,
-        speed: 0.00002140
+        speed: 0.0000214,
       },
 
       // Moon
@@ -73,15 +67,15 @@ export default class PlanetEarth extends THREE.Object3D {
         speed: 0.00015,
         positionX: radius * 5.36,
         roughness: 0.031,
-        lacunarity: 0.076
+        lacunarity: 0.076,
       },
 
       // Lighting
       light: {
         position: new THREE.Vector3().copy(window.light.position).multiplyScalar(radius),
         color: new THREE.Vector4(window.light.color.r, window.light.color.g, window.light.color.b, 1.0),
-        intensity: window.light.intensity
-      }
+        intensity: window.light.intensity,
+      },
     };
 
     this.setupPlanetEarth(detail, widthSegments, heightSegments);
@@ -101,22 +95,22 @@ export default class PlanetEarth extends THREE.Object3D {
       new THREE.IcosahedronGeometry(this.params.earth.radius, detail),
       new THREE.ShaderMaterial({
         uniforms: {
-          texWater: {type: "t", value: textureLoader.load(imgWater)},
-          texSand: {type: "t", value: textureLoader.load(imgSand)},
-          texGrass: {type: "t", value: textureLoader.load(imgGrass)},
-          texStone: {type: "t", value: textureLoader.load(imgStone)},
-          texSnow: {type: "t", value: textureLoader.load(imgSnow)},
-          lightPosition: {type: "v3", value: this.params.light.position},
-          lightColor: {type: 'v4', value: this.params.light.color},
-          lightIntensity: {type: 'f', value: this.params.light.intensity},
-          time: {type: "f", value: 0.0},
-          radius: {type: "f", value: this.params.earth.radius},
-          roughness: {type: "f", value: this.params.earth.roughness},
-          lacunarity: {type: "f", value: this.params.earth.lacunarity},
-          seed: {type: "f", value: this.random() * 7}
+          texWater: { type: 't', value: textureLoader.load(imgWater) },
+          texSand: { type: 't', value: textureLoader.load(imgSand) },
+          texGrass: { type: 't', value: textureLoader.load(imgGrass) },
+          texStone: { type: 't', value: textureLoader.load(imgStone) },
+          texSnow: { type: 't', value: textureLoader.load(imgSnow) },
+          lightPosition: { type: 'v3', value: this.params.light.position },
+          lightColor: { type: 'v4', value: this.params.light.color },
+          lightIntensity: { type: 'f', value: this.params.light.intensity },
+          time: { type: 'f', value: 0.0 },
+          radius: { type: 'f', value: this.params.earth.radius },
+          roughness: { type: 'f', value: this.params.earth.roughness },
+          lacunarity: { type: 'f', value: this.params.earth.lacunarity },
+          seed: { type: 'f', value: this.random() * 7 },
         },
         vertexShader: terrainVertShader,
-        fragmentShader: terrainFragShader
+        fragmentShader: terrainFragShader,
       })
     );
     this.earthMesh.position.set(0, 0, 0);
@@ -131,18 +125,18 @@ export default class PlanetEarth extends THREE.Object3D {
       new THREE.IcosahedronGeometry(this.params.ocean.radius, detail),
       new THREE.ShaderMaterial({
         uniforms: {
-          texWater: {type: "t", value: waterNormals},
-          lightPosition: {type: "v3", value: this.params.light.position},
-          lightColor: {type: 'v4', value: this.params.light.color},
-          lightIntensity: {type: 'f', value: this.params.light.intensity},
-          time: {type: "f", value: 0.0},
-          radius: {type: "f", value: this.params.ocean.radius},
-          roughness: {type: "f", value: this.params.earth.roughness * 2.7},
-          lacunarity: {type: "f", value: this.params.earth.lacunarity * 3.14},
-          seed: {type: "f", value: this.random() * 7}
+          texWater: { type: 't', value: waterNormals },
+          lightPosition: { type: 'v3', value: this.params.light.position },
+          lightColor: { type: 'v4', value: this.params.light.color },
+          lightIntensity: { type: 'f', value: this.params.light.intensity },
+          time: { type: 'f', value: 0.0 },
+          radius: { type: 'f', value: this.params.ocean.radius },
+          roughness: { type: 'f', value: this.params.earth.roughness * 2.7 },
+          lacunarity: { type: 'f', value: this.params.earth.lacunarity * 3.14 },
+          seed: { type: 'f', value: this.random() * 7 },
         },
         vertexShader: standardVertShader,
-        fragmentShader: waterFragShader
+        fragmentShader: waterFragShader,
       })
     );
     this.oceanMesh.position.set(0, 0, 0); // relative to earth
@@ -155,19 +149,19 @@ export default class PlanetEarth extends THREE.Object3D {
       new THREE.SphereGeometry(this.params.atmosphere.radius, widthSegments, heightSegments),
       new THREE.ShaderMaterial({
         uniforms: {
-          lightPosition: {type: "v3", value: this.params.light.position},
-          lightColor: {type: 'v4', value: this.params.light.color},
-          lightIntensity: {type: 'f', value: this.params.light.intensity},
-          time: {type: "f", value: 0.0},
-          radius: {type: "f", value: this.params.atmosphere.radius},
-          roughness: {type: "f", value: this.params.earth.roughness},
-          lacunarity: {type: "f", value: this.params.earth.lacunarity},
-          seed: {type: "f", value: this.random() * 7}
+          lightPosition: { type: 'v3', value: this.params.light.position },
+          lightColor: { type: 'v4', value: this.params.light.color },
+          lightIntensity: { type: 'f', value: this.params.light.intensity },
+          time: { type: 'f', value: 0.0 },
+          radius: { type: 'f', value: this.params.atmosphere.radius },
+          roughness: { type: 'f', value: this.params.earth.roughness },
+          lacunarity: { type: 'f', value: this.params.earth.lacunarity },
+          seed: { type: 'f', value: this.random() * 7 },
         },
         vertexShader: standardVertShader,
         fragmentShader: atmosphereFragShader,
         side: THREE.BackSide,
-        transparent: true
+        transparent: true,
       })
     );
     this.atmosphereMesh.position.set(0, 0, 0); // relative to earth
@@ -180,21 +174,21 @@ export default class PlanetEarth extends THREE.Object3D {
       new THREE.SphereGeometry(this.params.clouds.radius, widthSegments, heightSegments),
       new THREE.ShaderMaterial({
         uniforms: {
-          lightPosition: {type: "v3", value: this.params.light.position},
-          lightColor: {type: 'v4', value: this.params.light.color},
-          lightIntensity: {type: 'f', value: this.params.light.intensity},
-          time: {type: "f", value: 0.0},
-          radius: {type: "f", value: this.params.clouds.radius},
-          resolution: {type: "f", value: image_resolution},
-          baseColor: {type: "v3", value: new THREE.Vector3(0.65, 0.65, 0.65)},
-          rangeFactor: {type: "f", value: this.params.clouds.rangeFactor},
-          smoothness: {type: "f", value: this.params.clouds.smoothness},
-          seed: {type: "f", value: this.random() * 7}
+          lightPosition: { type: 'v3', value: this.params.light.position },
+          lightColor: { type: 'v4', value: this.params.light.color },
+          lightIntensity: { type: 'f', value: this.params.light.intensity },
+          time: { type: 'f', value: 0.0 },
+          radius: { type: 'f', value: this.params.clouds.radius },
+          resolution: { type: 'f', value: image_resolution },
+          baseColor: { type: 'v3', value: new THREE.Vector3(0.65, 0.65, 0.65) },
+          rangeFactor: { type: 'f', value: this.params.clouds.rangeFactor },
+          smoothness: { type: 'f', value: this.params.clouds.smoothness },
+          seed: { type: 'f', value: this.random() * 7 },
         },
         vertexShader: standardVertShader,
         fragmentShader: cloudsFragShader,
         side: THREE.DoubleSide,
-        transparent: true
+        transparent: true,
       })
     );
     this.cloudsMesh.position.set(0, 0, 0); // relative to earth
@@ -214,22 +208,22 @@ export default class PlanetEarth extends THREE.Object3D {
       new THREE.IcosahedronGeometry(this.params.moon.radius, detail),
       new THREE.ShaderMaterial({
         uniforms: {
-          texWater: {type: "t", value: moonTexture},
-          texSand: {type: "t", value: moonTexture},
-          texGrass: {type: "t", value: moonTexture},
-          texStone: {type: "t", value: moonTexture},
-          texSnow: {type: "t", value: moonTexture},
-          lightPosition: {type: "v3", value: this.params.light.position},
-          lightColor: {type: 'v4', value: this.params.light.color},
-          lightIntensity: {type: 'f', value: this.params.light.intensity},
-          time: {type: "f", value: 0.0},
-          radius: {type: "f", value: this.params.moon.radius},
-          roughness: {type: "f", value: this.params.moon.roughness},
-          lacunarity: {type: "f", value: this.params.moon.lacunarity},
-          seed: {type: "f", value: this.random() * 7}
+          texWater: { type: 't', value: moonTexture },
+          texSand: { type: 't', value: moonTexture },
+          texGrass: { type: 't', value: moonTexture },
+          texStone: { type: 't', value: moonTexture },
+          texSnow: { type: 't', value: moonTexture },
+          lightPosition: { type: 'v3', value: this.params.light.position },
+          lightColor: { type: 'v4', value: this.params.light.color },
+          lightIntensity: { type: 'f', value: this.params.light.intensity },
+          time: { type: 'f', value: 0.0 },
+          radius: { type: 'f', value: this.params.moon.radius },
+          roughness: { type: 'f', value: this.params.moon.roughness },
+          lacunarity: { type: 'f', value: this.params.moon.lacunarity },
+          seed: { type: 'f', value: this.random() * 7 },
         },
         vertexShader: terrainVertShader,
-        fragmentShader: terrainFragShader
+        fragmentShader: terrainFragShader,
       })
     );
     this.moonMesh.position.set(this.params.moon.positionX, 0, 0); // relative to earth
@@ -240,15 +234,15 @@ export default class PlanetEarth extends THREE.Object3D {
 
   createControls() {
     let f = window.gui.addFolder('Planet');
-    f.add(this.params.earth, "visible").onChange(value => {
+    f.add(this.params.earth, 'visible').onChange((value) => {
       this.earthMesh.visible = value;
     });
     f.add(this.params, 'rotate');
     f.add(this.params.earth, 'speed', -0.001, 0.001);
-    f.add(this.params.earth, 'roughness', 0.0, 0.1).onChange(value => {
+    f.add(this.params.earth, 'roughness', 0.0, 0.1).onChange((value) => {
       this.updateMaterial();
     });
-    f.add(this.params.earth, 'lacunarity', -1.0, 1.0).onChange(value => {
+    f.add(this.params.earth, 'lacunarity', -1.0, 1.0).onChange((value) => {
       this.updateMaterial();
     });
     f.add(this.params.earth.rotation, 'x').name('Rotation X').min(-0.05).max(0.05);
@@ -256,20 +250,20 @@ export default class PlanetEarth extends THREE.Object3D {
     f.add(this.params.earth.rotation, 'z').name('Rotation Z').min(-0.05).max(0.05);
     f.close();
 
-    f = window.gui.addFolder("Oceans");
-    f.add(this.params.ocean, "visible").onChange(value => {
+    f = window.gui.addFolder('Oceans');
+    f.add(this.params.ocean, 'visible').onChange((value) => {
       this.oceanMesh.visible = value;
     });
 
-    f = window.gui.addFolder("Clouds");
-    f.add(this.params.clouds, 'visible').onChange(value => {
+    f = window.gui.addFolder('Clouds');
+    f.add(this.params.clouds, 'visible').onChange((value) => {
       this.cloudsMesh.visible = value;
     });
     f.add(this.params.clouds, 'speed', 0.0, 0.001);
-    f.add(this.params.clouds, 'rangeFactor', 0.0, 3.0).onChange(value => {
+    f.add(this.params.clouds, 'rangeFactor', 0.0, 3.0).onChange((value) => {
       this.updateMaterial();
     });
-    f.add(this.params.clouds, 'smoothness', 0.0, 3.0).onChange(value => {
+    f.add(this.params.clouds, 'smoothness', 0.0, 3.0).onChange((value) => {
       this.updateMaterial();
     });
     f.add(this.params.clouds.rotation, 'x').name('Rotation X').min(-0.05).max(0.05);
@@ -277,21 +271,21 @@ export default class PlanetEarth extends THREE.Object3D {
     f.add(this.params.clouds.rotation, 'z').name('Rotation Z').min(-0.05).max(0.05);
     f.close();
 
-    f = window.gui.addFolder("Atmosphere");
-    f.add(this.params.atmosphere, 'visible').onChange(value => {
+    f = window.gui.addFolder('Atmosphere');
+    f.add(this.params.atmosphere, 'visible').onChange((value) => {
       this.atmosphereMesh.visible = value;
     });
     f.close();
 
-    f = window.gui.addFolder("Moon");
-    f.add(this.params.moon, 'visible').onChange(value => {
+    f = window.gui.addFolder('Moon');
+    f.add(this.params.moon, 'visible').onChange((value) => {
       this.moonMesh.visible = value;
     });
     f.add(this.params.moon, 'speed', -0.05, 0.05);
-    f.add(this.params.moon, 'roughness', 0.0, 2.0).onChange(value => {
+    f.add(this.params.moon, 'roughness', 0.0, 2.0).onChange((value) => {
       this.updateMaterial();
     });
-    f.add(this.params.moon, 'lacunarity', 0.0, 2.0).onChange(value => {
+    f.add(this.params.moon, 'lacunarity', 0.0, 2.0).onChange((value) => {
       this.updateMaterial();
     });
     f.close();
@@ -306,8 +300,15 @@ export default class PlanetEarth extends THREE.Object3D {
   }
 
   updateMaterial() {
-    const lightPosition = new THREE.Vector3().copy(window.light.position).multiplyScalar(this.params.earth.radius)
-    const lightColor = new THREE.Vector4(window.light.color.r, window.light.color.g, window.light.color.b, 1.0);
+    const lightPosition = new THREE.Vector3()
+      .copy(window.light.position)
+      .multiplyScalar(this.params.earth.radius);
+    const lightColor = new THREE.Vector4(
+      window.light.color.r,
+      window.light.color.g,
+      window.light.color.b,
+      1.0
+    );
 
     // Earth Moon
     this.moonMesh.material.uniforms.lightPosition.value.copy(lightPosition);

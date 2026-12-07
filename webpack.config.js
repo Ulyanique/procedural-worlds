@@ -94,7 +94,13 @@ const config = {
     }),
   ],
   devServer: {
+    host: '0.0.0.0',
+    port: 8080,
+    allowedHosts: 'all',
     static: path.join(__dirname, 'src'),
+    client: {
+      overlay: { errors: true, warnings: false },
+    },
   },
   optimization: {
     moduleIds: 'deterministic',

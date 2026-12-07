@@ -1,11 +1,9 @@
 // @ts-nocheck
 import * as THREE from 'three';
-import CloudEnvMap from '../tools/CloudEnvMap'
-import ColorGUIHelper from "../utils/ColorGUIHelper";
-
+import CloudEnvMap from '../tools/CloudEnvMap';
+import ColorGUIHelper from '../utils/ColorGUIHelper';
 
 export default class Clouds extends THREE.Object3D {
-
   constructor(radius = 1060.0) {
     super();
 
@@ -20,7 +18,7 @@ export default class Clouds extends THREE.Object3D {
       opacity: 1.0,
       roughness: 0.9,
       metalness: 0.0,
-      bumpScale: 1.0
+      bumpScale: 1.0,
     };
 
     this.cloudMap = new CloudEnvMap();
@@ -28,23 +26,29 @@ export default class Clouds extends THREE.Object3D {
 
     this.materials = [];
     for (let i = 0; i < 6; ++i) {
-      this.materials.push(new THREE.MeshStandardMaterial({
-        color: this.params.color,
-        transparent: true,
-        depthWrite: false,
-        roughness: this.params.roughness,
-        metalness: this.params.metalness,
-        opacity: this.params.opacity,
-        bumpScale: this.params.bumpScale
-      }));
+      this.materials.push(
+        new THREE.MeshStandardMaterial({
+          color: this.params.color,
+          transparent: true,
+          depthWrite: false,
+          roughness: this.params.roughness,
+          metalness: this.params.metalness,
+          opacity: this.params.opacity,
+          bumpScale: this.params.bumpScale,
+        })
+      );
     }
 
     this.geometry = new THREE.BoxGeometry(1, 1, 1, 64, 64, 64);
     const pos = this.geometry.attributes.position.array;
     const v = new THREE.Vector3();
     for (let i = 0; i < pos.length; i += 3) {
-      v.set(pos[i], pos[i + 1], pos[i + 2]).normalize().multiplyScalar(this.radius);
-      pos[i] = v.x; pos[i + 1] = v.y; pos[i + 2] = v.z;
+      v.set(pos[i], pos[i + 1], pos[i + 2])
+        .normalize()
+        .multiplyScalar(this.radius);
+      pos[i] = v.x;
+      pos[i + 1] = v.y;
+      pos[i + 2] = v.z;
     }
     this.geometry.attributes.position.needsUpdate = true;
     this.computeGeometry(this.geometry);
@@ -55,25 +59,32 @@ export default class Clouds extends THREE.Object3D {
   }
 
   createControls() {
-    let cloudsFolder = window.gui.addFolder('Clouds');
+    const cloudsFolder = window.gui.addFolder('Clouds');
 
-    cloudsFolder.add(this.params, "visible").onChange(value => {
+    cloudsFolder.add(this.params, 'visible').onChange((value) => {
       this.sphere.visible = value;
     });
 
-    cloudsFolder.add(this.params, "rotate");
+    cloudsFolder.add(this.params, 'rotate');
     cloudsFolder.add(this.params, 'rotationSpeed', -0.02, 0.02);
 
-    const cloudsFields = ["opacity", "roughness", "bumpScale"];
+    const cloudsFields = ['opacity', 'roughness', 'bumpScale'];
     for (let i = 0; i < cloudsFields.length; ++i) {
-      cloudsFolder.add(this.params, cloudsFields[i], 0.0, 1.0).step(0.001).listen().onChange(value => {
-        this.updateMaterial();
-      });
+      cloudsFolder
+        .add(this.params, cloudsFields[i], 0.0, 1.0)
+        .step(0.001)
+        .listen()
+        .onChange((value) => {
+          this.updateMaterial();
+        });
     }
 
-    cloudsFolder.addColor(new ColorGUIHelper(this.params, "color"), "color").listen().onChange(value => {
-      this.updateMaterial();
-    });
+    cloudsFolder
+      .addColor(new ColorGUIHelper(this.params, 'color'), 'color')
+      .listen()
+      .onChange((value) => {
+        this.updateMaterial();
+      });
   }
 
   update() {
@@ -95,18 +106,17 @@ export default class Clouds extends THREE.Object3D {
       res1: this.randRange(0.1, 1.0),
       res2: this.randRange(0.1, 1.0),
       resMix: this.randRange(0.1, 1.0),
-      mixScale: this.randRange(0.1, 1.0)
+      mixScale: this.randRange(0.1, 1.0),
     });
-
   }
 
   map_range(value, low1, high1, low2, high2) {
-    return low2 + (high2 - low2) * (value - low1) / (high1 - low1);
+    return low2 + ((high2 - low2) * (value - low1)) / (high1 - low1);
   }
 
   updateMaterial() {
     for (let i = 0; i < 6; ++i) {
-      let material = this.materials[i];
+      const material = this.materials[i];
       material.roughness = this.params.roughness;
       material.metalness = this.params.metalness;
       material.opacity = this.params.opacity;
@@ -120,17 +130,13 @@ export default class Clouds extends THREE.Object3D {
   }
 
   randRange(low, high) {
-    let range = high - low;
-    let n = window.rng() * range;
+    const range = high - low;
+    const n = window.rng() * range;
     return low + n;
   }
 
   randomizeColor() {
-    this.params.color.setRGB(
-      this.randRange(0.5, 1.0),
-      this.randRange(0.5, 1.0),
-      this.randRange(0.5, 1.0)
-    );
+    this.params.color.setRGB(this.randRange(0.5, 1.0), this.randRange(0.5, 1.0), this.randRange(0.5, 1.0));
 
     this.updateMaterial();
   }
@@ -146,6 +152,4 @@ export default class Clouds extends THREE.Object3D {
     geometry.computeBoundingSphere();
     geometry.computeBoundingBox();
   }
-
 }
-

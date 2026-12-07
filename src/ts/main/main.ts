@@ -1,36 +1,35 @@
 // @ts-nocheck
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
-import seedrandom from "seedrandom";
-import randomLorem from "random-lorem";
-import * as Alea from 'alea';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import seedrandom from 'seedrandom';
+import randomLorem from 'random-lorem';
+import Alea from 'alea';
 import { createNoise2D, createNoise3D } from 'simplex-noise';
 
-import AbstractApplication from '../views/AbstractApplication'
-import Planet from '../scene/Planet'
-import Stars from "../scene/Stars";
-import Nebula from "../scene/Nebula";
-import Sun from "../scene/Sun";
-import PlanetEarth from '../scene/PlanetEarth'
-import SimplePlanet from "../scene/SimplePlanet";
+import AbstractApplication from '../views/AbstractApplication';
+import Planet from '../scene/Planet';
+import Stars from '../scene/Stars';
+import Nebula from '../scene/Nebula';
+import Sun from '../scene/Sun';
+import PlanetEarth from '../scene/PlanetEarth';
+import SimplePlanet from '../scene/SimplePlanet';
 
 const N = 6;
 const TWO_N = Math.pow(2, N); // detail of the spheres
 const EARTH_RADIUS = 1000.0;
 
 export default class Main extends AbstractApplication {
-
   constructor(opts = {}) {
     super(opts);
 
     this.params = {
-      seedString: "Ezrohzo Esogam",
+      seedString: 'Ezrohzo Esogam',
       // seedString: "Ik Esce",
       resolution: 1024,
       autoGenerate: false,
       autoGenTime: 3 * 60,
-      bloom: false
+      bloom: false,
     };
     this.autoGenCountCurrent = 0;
     this.autoGenCountMax = this.params.autoGenTime * 60;
@@ -57,25 +56,27 @@ export default class Main extends AbstractApplication {
   }
 
   createControls() {
-    let generalFolder = window.gui.addFolder('General');
+    const generalFolder = window.gui.addFolder('General');
 
-    generalFolder.add(this.params, "resolution", [128, 256, 512, 1024, 2048]).onChange(value => {
+    generalFolder.add(this.params, 'resolution', [128, 256, 512, 1024, 2048]).onChange((value) => {
       this.regenerate();
     });
 
-    generalFolder.add(this.params, "autoGenerate");
-    generalFolder.add(this.params, "autoGenTime", 30, 300).step(1).onChange(value => {
-      this.autoGenCountMax = this.params.autoGenTime * 60
-    });
+    generalFolder.add(this.params, 'autoGenerate');
+    generalFolder
+      .add(this.params, 'autoGenTime', 30, 300)
+      .step(1)
+      .onChange((value) => {
+        this.autoGenCountMax = this.params.autoGenTime * 60;
+      });
 
-
-    let seedStringControl = generalFolder.add(this.params, "seedString").listen();
-    seedStringControl.onFinishChange(value => {
+    const seedStringControl = generalFolder.add(this.params, 'seedString').listen();
+    seedStringControl.onFinishChange((value) => {
       this.updateUrlAndRegenerate();
     });
 
     document.addEventListener('keydown', (event) => {
-      if (event.keyCode == 32) {
+      if (event.keyCode === 32) {
         this.randomize();
       }
     });
@@ -91,23 +92,22 @@ export default class Main extends AbstractApplication {
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(undefined, 1.5, 0.4, 0.85);
 
-    let postProcessFolder = window.gui.addFolder("Post Processing");
-    postProcessFolder.add(this.params, "bloom");
+    const postProcessFolder = window.gui.addFolder('Post Processing');
+    postProcessFolder.add(this.params, 'bloom');
   }
 
   updateQueryString(key, value, url) {
     if (!url) url = window.location.href;
-    var re = new RegExp("([?&])" + key + "=.*?(&|#|$)(.*)", "gi"),
+    var re = new RegExp('([?&])' + key + '=.*?(&|#|$)(.*)', 'gi'),
       hash;
 
     if (re.test(url)) {
       if (typeof value !== 'undefined' && value !== null)
-        return url.replace(re, '$1' + key + "=" + value + '$2$3');
+        return url.replace(re, '$1' + key + '=' + value + '$2$3');
       else {
         hash = url.split('#');
         url = hash[0].replace(re, '$1$3').replace(/(&|\?)$/, '');
-        if (typeof hash[1] !== 'undefined' && hash[1] !== null)
-          url += '#' + hash[1];
+        if (typeof hash[1] !== 'undefined' && hash[1] !== null) url += '#' + hash[1];
         return url;
       }
     } else {
@@ -115,22 +115,20 @@ export default class Main extends AbstractApplication {
         var separator = url.indexOf('?') !== -1 ? '&' : '?';
         hash = url.split('#');
         url = hash[0] + separator + key + '=' + value;
-        if (typeof hash[1] !== 'undefined' && hash[1] !== null)
-          url += '#' + hash[1];
+        if (typeof hash[1] !== 'undefined' && hash[1] !== null) url += '#' + hash[1];
         return url;
-      } else
-        return url;
+      } else return url;
     }
   }
 
   getParameterByName(name, url) {
     if (!url) url = window.location.href;
-    name = name.replace(/[\[\]]/g, "\\$&");
-    var regex = new RegExp("[?&]" + name + "(=([^&#]*)|&|#|$)"),
+    name = name.replace(/[\[\]]/g, '\\$&');
+    var regex = new RegExp('[?&]' + name + '(=([^&#]*)|&|#|$)'),
       results = regex.exec(url);
     if (!results) return null;
     if (!results[2]) return '';
-    return decodeURIComponent(results[2].replace(/\+/g, " "));
+    return decodeURIComponent(results[2].replace(/\+/g, ' '));
   }
 
   initSeed() {
@@ -146,20 +144,20 @@ export default class Main extends AbstractApplication {
   init() {
     super.init();
 
-    this.params.seedString = this.getParameterByName("seed");
+    this.params.seedString = this.getParameterByName('seed');
     if (this.params.seedString) {
-      console.log("Using seed string: " + this.params.seedString);
+      console.log('Using seed string: ' + this.params.seedString);
       this.regenerate();
     } else {
-      console.log("No seed string - randomizing");
+      console.log('No seed string - randomizing');
       this.randomize();
     }
   }
 
   updateUrlAndRegenerate() {
     this.autoGenCountCurrent = 0;
-    let url = this.updateQueryString("seed", this.params.seedString);
-    window.history.pushState({seed: this.params.seedString}, this.params.seedString, url);
+    const url = this.updateQueryString('seed', this.params.seedString);
+    window.history.pushState({ seed: this.params.seedString }, this.params.seedString, url);
     this.regenerate();
   }
 
@@ -169,7 +167,7 @@ export default class Main extends AbstractApplication {
   }
 
   generateNewSeed() {
-    let n = Math.random();
+    const n = Math.random();
     let wordCount = 0;
     if (n > 0.8) {
       wordCount = 1;
@@ -179,13 +177,13 @@ export default class Main extends AbstractApplication {
       wordCount = 3;
     }
 
-    let newSeedString = "";
+    let newSeedString = '';
     for (let i = 0; i < wordCount; ++i) {
-      const randWord = randomLorem({min: 2, max: 8});
-      const wordCapitalized = randWord.charAt(0).toUpperCase() + randWord.slice(1)
+      const randWord = randomLorem({ min: 2, max: 8 });
+      const wordCapitalized = randWord.charAt(0).toUpperCase() + randWord.slice(1);
       newSeedString += wordCapitalized;
       if (i < wordCount - 1) {
-        newSeedString += " ";
+        newSeedString += ' ';
       }
     }
     return newSeedString;
@@ -211,7 +209,7 @@ export default class Main extends AbstractApplication {
 
     this.changeResolution();
     this.nebula.render();
-    this.stars.render({nebulaMap: this.nebula.nebulaTexture.texture});
+    this.stars.render({ nebulaMap: this.nebula.nebulaTexture.texture });
     this.sun.render();
     this.planet.render();
 
@@ -219,41 +217,42 @@ export default class Main extends AbstractApplication {
   }
 
   setupControlsUI() {
-    let infoBoxHolder = document.createElement("div");
-    infoBoxHolder.setAttribute("id", "infoBoxHolder");
+    const infoBoxHolder = document.createElement('div');
+    infoBoxHolder.setAttribute('id', 'infoBoxHolder');
     document.body.appendChild(infoBoxHolder);
 
     // New world button
-    let newPlanetButtonHolder = document.createElement("div");
-    newPlanetButtonHolder.setAttribute("id", "newPlanetButtonHolder");
-    newPlanetButtonHolder.setAttribute("class", "text-center");
+    const newPlanetButtonHolder = document.createElement('div');
+    newPlanetButtonHolder.setAttribute('id', 'newPlanetButtonHolder');
+    newPlanetButtonHolder.setAttribute('class', 'text-center');
     newPlanetButtonHolder.innerHTML = "<button id='newPlanetButton' class='btn btn-primary'>New</button>";
     infoBoxHolder.appendChild(newPlanetButtonHolder);
 
-    let newPlanetButton = document.getElementById("newPlanetButton");
+    const newPlanetButton = document.getElementById('newPlanetButton');
     newPlanetButton.addEventListener('click', (e) => {
-      this.randomize()
+      this.randomize();
     });
 
     // World info + help
-    let infoBox = document.createElement("div");
-    infoBox.setAttribute("id", "infoBox");
-    infoBox.innerHTML = "World<br><div id='planetName'></div><br><div id='instructions'>H - Show/Hide UI<br>SPACEBAR - New Planet</div>";
+    const infoBox = document.createElement('div');
+    infoBox.setAttribute('id', 'infoBox');
+    infoBox.innerHTML =
+      "World<br><div id='planetName'></div><br><div id='instructions'>H - Show/Hide UI<br>SPACEBAR - New Planet</div>";
     infoBoxHolder.appendChild(infoBox);
 
-    let line = document.createElement("div");
-    line.setAttribute("id", "line");
+    const line = document.createElement('div');
+    line.setAttribute('id', 'line');
     infoBoxHolder.appendChild(line);
 
     infoBoxHolder.appendChild(window.gui.domElement);
 
     this.updateWorldName();
 
-    window.gui.add(this, "randomize");
+    window.gui.add(this, 'randomize');
   }
 
   updateWorldName() {
-    let planetName = document.getElementById("planetName");
+    const planetName = document.getElementById('planetName');
     if (planetName != null) {
       planetName.innerHTML = this.params.seedString;
     }

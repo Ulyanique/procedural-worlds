@@ -39,3 +39,7 @@ build/
 output/*.png
 output/*.jpg
 video/
+
+# Local verification artifacts (screenshots, traces)
+artifacts/
+coverage/

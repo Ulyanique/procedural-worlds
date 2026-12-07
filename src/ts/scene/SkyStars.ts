@@ -4,13 +4,7 @@ import * as THREE from 'three';
 const imgSpaceStar = require('../../assets/textures/space/star-cluster.png');
 
 export default class SkyStars extends THREE.Object3D {
-  constructor(
-    random,
-    params,
-    radius = 4375,
-    spread = 175,
-    count = 500
-  ) {
+  constructor(random, params, radius = 4375, spread = 175, count = 500) {
     super();
 
     this.random = random;
@@ -51,4 +45,4 @@ export default class SkyStars extends THREE.Object3D {
   update(dt = 0) {
     this.mesh.rotation.y += this.params.starSpeed;
   }
-};
+}

@@ -1,11 +1,10 @@
 // @ts-nocheck
 import * as THREE from 'three';
 
-import vertShader from '!raw-loader!../shaders/stars.vert'
-import fragShader from '!raw-loader!../shaders/stars.frag'
+import vertShader from '!raw-loader!../shaders/stars.vert';
+import fragShader from '!raw-loader!../shaders/stars.frag';
 
 export default class Stars extends THREE.Object3D {
-
   constructor() {
     super();
 
@@ -21,25 +20,31 @@ export default class Stars extends THREE.Object3D {
     // 6 materials — one per BoxGeometry face, each with a different seed offset
     this.materials = [];
     for (let i = 0; i < 6; ++i) {
-      this.materials.push(new THREE.ShaderMaterial({
-        uniforms: {
-          seed: { value: i * 73.137 },
-          time: { value: 0.0 },
-        },
-        vertexShader:   vertShader,
-        fragmentShader: fragShader,
-        transparent: true,
-        depthWrite:  false,
-        side: THREE.BackSide,
-      }));
+      this.materials.push(
+        new THREE.ShaderMaterial({
+          uniforms: {
+            seed: { value: i * 73.137 },
+            time: { value: 0.0 },
+          },
+          vertexShader: vertShader,
+          fragmentShader: fragShader,
+          transparent: true,
+          depthWrite: false,
+          side: THREE.BackSide,
+        })
+      );
     }
 
     this.geometry = new THREE.BoxGeometry(1, 1, 1, 32, 32, 32);
     const pos = this.geometry.attributes.position.array;
     const v = new THREE.Vector3();
     for (let i = 0; i < pos.length; i += 3) {
-      v.set(pos[i], pos[i + 1], pos[i + 2]).normalize().multiplyScalar(this.radius);
-      pos[i] = v.x; pos[i + 1] = v.y; pos[i + 2] = v.z;
+      v.set(pos[i], pos[i + 1], pos[i + 2])
+        .normalize()
+        .multiplyScalar(this.radius);
+      pos[i] = v.x;
+      pos[i + 1] = v.y;
+      pos[i + 2] = v.z;
     }
     this.geometry.attributes.position.needsUpdate = true;
     this.geometry.computeVertexNormals();
@@ -50,11 +55,11 @@ export default class Stars extends THREE.Object3D {
   }
 
   createControls() {
-    let starsFolder = window.gui.addFolder('Stars');
-    starsFolder.add(this.params, "visible").onChange(value => {
+    const starsFolder = window.gui.addFolder('Stars');
+    starsFolder.add(this.params, 'visible').onChange((value) => {
       this.sphere.visible = value;
     });
-    starsFolder.add(this.params, "rotate");
+    starsFolder.add(this.params, 'rotate');
     starsFolder.add(this.params, 'rotationSpeed', -0.01, 0.01);
   }
 
@@ -77,7 +82,7 @@ export default class Stars extends THREE.Object3D {
   }
 
   randRange(low, high) {
-    let range = high - low;
+    const range = high - low;
     return low + Math.random() * range;
   }
 }

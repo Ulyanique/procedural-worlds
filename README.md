@@ -35,12 +35,12 @@ Press **Space** or click **New** to generate a random world. Type a seed in the 
 
 ## Controls
 
-| Input | Action |
-| --- | --- |
-| Space | New random planet |
-| H | Show/hide GUI |
-| Left drag | Orbit camera |
-| Scroll | Zoom |
+| Input     | Action            |
+| --------- | ----------------- |
+| Space     | New random planet |
+| H         | Show/hide GUI     |
+| Left drag | Orbit camera      |
+| Scroll    | Zoom              |
 
 ---
 

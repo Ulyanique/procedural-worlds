@@ -2,11 +2,10 @@
 import * as THREE from 'three';
 import AbstractEnvMap from './AbstractEnvMap';
 
-import vertShader from '!raw-loader!glslify-loader!../shaders/texture.vert'
-import fragShader from '!raw-loader!glslify-loader!../shaders/cloudMap.frag'
+import vertShader from '!raw-loader!glslify-loader!../shaders/texture.vert';
+import fragShader from '!raw-loader!glslify-loader!../shaders/cloudMap.frag';
 
 export default class CloudEnvMap extends AbstractEnvMap {
-
   constructor() {
     super();
   }
@@ -15,21 +14,23 @@ export default class CloudEnvMap extends AbstractEnvMap {
   setupMaterials() {
     this.materials = [];
     for (let i = 0; i < 6; ++i) {
-      this.materials.push(new THREE.ShaderMaterial({
-        uniforms: {
-          index: {type: "i", value: i},
-          seed: {type: "f", value: 0},
-          resolution: {type: "f", value: 0},
-          res1: {type: "f", value: 0},
-          res2: {type: "f", value: 0},
-          resMix: {type: "f", value: 0},
-          mixScale: {type: "f", value: 0}
-        },
-        vertexShader: vertShader,
-        fragmentShader: fragShader,
-        transparent: true,
-        depthWrite: false
-      }));
+      this.materials.push(
+        new THREE.ShaderMaterial({
+          uniforms: {
+            index: { type: 'i', value: i },
+            seed: { type: 'f', value: 0 },
+            resolution: { type: 'f', value: 0 },
+            res1: { type: 'f', value: 0 },
+            res2: { type: 'f', value: 0 },
+            resMix: { type: 'f', value: 0 },
+            mixScale: { type: 'f', value: 0 },
+          },
+          vertexShader: vertShader,
+          fragmentShader: fragShader,
+          transparent: true,
+          depthWrite: false,
+        })
+      );
     }
   }
 
@@ -53,4 +54,3 @@ export default class CloudEnvMap extends AbstractEnvMap {
     }
   }
 }
-

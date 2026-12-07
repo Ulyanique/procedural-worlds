@@ -17,11 +17,35 @@ interface Window {
   THREE: any;
 }
 
-declare module 'three.meshline' { const v: any; export = v; }
-declare module 'stats.js' { const v: any; export = v; }
-declare module 'webvr-polyfill' { const v: any; export = v; }
-declare module 'webvr-ui' { const v: any; export = v; }
-declare module '*.glsl' { const v: string; export default v; }
-declare module '*.frag' { const v: string; export default v; }
-declare module '*.vert' { const v: string; export default v; }
-declare module '*.scss' { const v: Record<string, string>; export default v; }
+declare module 'three.meshline' {
+  const v: any;
+  export = v;
+}
+declare module 'stats.js' {
+  const v: any;
+  export = v;
+}
+declare module 'webvr-polyfill' {
+  const v: any;
+  export = v;
+}
+declare module 'webvr-ui' {
+  const v: any;
+  export = v;
+}
+declare module '*.glsl' {
+  const v: string;
+  export default v;
+}
+declare module '*.frag' {
+  const v: string;
+  export default v;
+}
+declare module '*.vert' {
+  const v: string;
+  export default v;
+}
+declare module '*.scss' {
+  const v: Record<string, string>;
+  export default v;
+}

@@ -13,10 +13,10 @@ export default class SpinningBox extends THREE.Object3D {
         vertexShader: vertShader,
         fragmentShader: fragShader,
         uniforms: {
-          time: {value: 0},
-          colorA: {value: new THREE.Color('rgb(93, 50, 180)')},
-          colorB: {value: new THREE.Color('rgb(123, 131, 186)')}
-        }
+          time: { value: 0 },
+          colorA: { value: new THREE.Color('rgb(93, 50, 180)') },
+          colorB: { value: new THREE.Color('rgb(123, 131, 186)') },
+        },
       })
     );
     this.add(this.mesh);
@@ -27,4 +27,4 @@ export default class SpinningBox extends THREE.Object3D {
     this.rotation.y -= 0.0035;
     this.rotation.z += 0.0045;
   }
-};
+}

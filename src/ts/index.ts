@@ -5,7 +5,7 @@ import '../scss/index.scss';
 import WEBGL from './utils/WebGL';
 //import Main from './main/mainVR'
 //import Main from './main/mainWagner'
-import Main from './main/main'
+import Main from './main/main';
 
 // wrap everything inside a function scope and invoke it (IIFE, a.k.a. SEAF)
 // Immediately-Invoked Function Expression or Self-Executing Anonymous Functions
