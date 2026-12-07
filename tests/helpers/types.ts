@@ -135,6 +135,7 @@ export interface EnvMapInternals {
   maps: THREE.Texture[];
   render(props: Record<string, unknown>): void;
   updateMaterials(props: Record<string, unknown>): void;
+  visible(isVisible: boolean): void;
 }
 
 export interface CanvasTextureInternals {

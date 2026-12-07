@@ -47,10 +47,10 @@ export default defineConfig({
       ],
       // Ratchet only upwards; see tests/README.md for the policy.
       thresholds: {
-        statements: 80,
-        branches: 70,
-        functions: 65,
-        lines: 81,
+        statements: 96,
+        branches: 85,
+        functions: 90,
+        lines: 96,
       },
     },
   },

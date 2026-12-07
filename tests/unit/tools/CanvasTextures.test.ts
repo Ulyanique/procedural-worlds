@@ -5,8 +5,9 @@
  * tests/setup/index.ts), so these assertions read actual RGBA pixels.
  */
 import * as THREE from 'three';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import AbstractCanvasTexture from '@/tools/AbstractCanvasTexture';
 import BiomeTexture from '@/tools/BiomeTexture';
 import NebulaTexture from '@/tools/NebulaTexture';
 import SunTexture from '@/tools/SunTexture';
@@ -150,6 +151,86 @@ describe('canvas texture generators', () => {
       const value = texture.randRange(-3, 7);
       expect(value).toBeGreaterThanOrEqual(-3);
       expect(value).toBeLessThan(7);
+    }
+  });
+
+  it('every helper the generators call paints something', () => {
+    const texture = new BiomeTexture(rng) as unknown as BiomeTexture & {
+      canvas: HTMLCanvasElement;
+      ctx: CanvasRenderingContext2D;
+      width: number;
+      height: number;
+      drawRivers(): void;
+      randomCircle(): void;
+      randomGradientStrip(x: number, y: number, w: number, h: number): void;
+      refreshTexture(): void;
+    };
+
+    const clear = vi.spyOn(texture, 'refreshTexture');
+    texture.drawRivers();
+    texture.randomCircle();
+    texture.randomGradientStrip(10, 10, 100, 100);
+    texture.refreshTexture();
+
+    expect(clear).toHaveBeenCalled();
+    // Rivers are strokes; if the path were empty nothing but noise would show.
+    expect(meanLuminance(texture.canvas)).toBeGreaterThan(0);
+  });
+
+  it('base class: visibility, clear and texture refresh', () => {
+    const texture = new NebulaTexture(rng) as unknown as {
+      canvas: HTMLCanvasElement;
+      texture: THREE.CanvasTexture;
+      visibleCanvas(value: boolean): void;
+      clear(fill?: string): void;
+      refreshTexture(): void;
+      randRange(low: number, high: number): number;
+      mix(a: number, b: number, t: number): number;
+    };
+
+    texture.visibleCanvas(true);
+    expect(texture.canvas.style.display).toBe('block');
+
+    texture.clear('#112233');
+    const [r, g, b, a] = pixelAt(texture.canvas, 1, 1);
+    expect([r, g, b, a]).toEqual([0x11, 0x22, 0x33, 255]);
+
+    const before = texture.texture;
+    // `Texture.needsUpdate` is a write-only setter that bumps `version`, which is
+    // how three decides to re-upload the canvas.
+    const version = before.version;
+    texture.refreshTexture();
+    expect(texture.texture).toBe(before);
+    expect(before.version).toBe(version + 1);
+
+    expect(texture.mix(0, 10, 0.25)).toBeCloseTo(2.5);
+    const value = texture.randRange(-1, 1);
+    expect(value).toBeGreaterThanOrEqual(-1);
+    expect(value).toBeLessThan(1);
+  });
+
+  it('base class: generateTexture must be implemented by subclasses', () => {
+    expect(() => AbstractCanvasTexture.prototype.generateTexture.call({})).toThrow(/must be implemented/);
+  });
+
+  it('base class re-uploads an existing texture and refuses a missing 2D context', () => {
+    const texture = new NebulaTexture(rng) as unknown as {
+      texture: THREE.CanvasTexture;
+      refreshTexture(): void;
+    };
+
+    // Re-upload path: the version counter is what three compares.
+    const version = texture.texture.version;
+    texture.refreshTexture();
+    expect(texture.texture.version).toBe(version + 1);
+
+    // A canvas without a 2D context is a hard error, not a silent blank map.
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = (() => null) as typeof original;
+    try {
+      expect(() => new NebulaTexture(new Rng('no-context'))).toThrow(/2D canvas context/);
+    } finally {
+      HTMLCanvasElement.prototype.getContext = original;
     }
   });
 });

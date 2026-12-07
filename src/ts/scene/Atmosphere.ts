@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ATMOSPHERE_DEFAULTS, ATMOSPHERE_RANGES, SHELL_RADII } from '../config/appearance';
 import type { Rng } from '../core/Rng';
 import type { Controller, Folder } from '../ui/gui';
+import ColorGUIHelper from '../utils/ColorGUIHelper';
 import vertShader from '!raw-loader!glslify-loader!../shaders/planet.vert';
 import fragShader from '!raw-loader!glslify-loader!../shaders/atmos.frag';
 
@@ -15,11 +16,6 @@ type AtmosphereValues = Omit<typeof ATMOSPHERE_DEFAULTS, 'color'>;
 
 export interface AtmosphereParams extends AtmosphereValues {
   color: THREE.Color;
-}
-
-/** Structural shape of `ColorGUIHelper`, avoiding a runtime import. */
-interface ColorHelper {
-  color: string;
 }
 
 /** Rayleigh-style scattering shell wrapped around the planet. */
@@ -76,8 +72,10 @@ export default class Atmosphere extends THREE.Object3D {
       this.sphere.visible = value;
     });
 
+    // lil-gui mutates the object it is given; the helper keeps `params.color`
+    // in sync instead of writing into a throw-away literal.
     folder
-      .addColor({ color: this.params.color } as unknown as ColorHelper, 'color')
+      .addColor(new ColorGUIHelper(this.params, 'color'), 'color')
       .listen()
       .onChange(() => this.updateMaterial());
 

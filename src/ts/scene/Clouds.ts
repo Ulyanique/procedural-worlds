@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import { CLOUD_DEFAULTS, CLOUD_RADIUS } from '../config/appearance';
 import type { Rng } from '../core/Rng';
+import ColorGUIHelper from '../utils/ColorGUIHelper';
 import type RenderQueue from '../core/RenderQueue';
 import type { BakeTarget } from '../core/host/CanvasSurface';
 import { createSphereGeometry } from './sphereGeometry';
@@ -91,7 +92,8 @@ export default class Clouds extends THREE.Object3D {
     }
 
     folder
-      .addColor({ color: this.params.color } as unknown as { color: string }, 'color')
+      // See `ColorGUIHelper`: a literal here silently swallows the edit.
+      .addColor(new ColorGUIHelper(this.params, 'color'), 'color')
       .listen()
       .onChange(() => this.updateMaterial());
   }

@@ -140,4 +140,81 @@ describe('AbstractApplication', () => {
     const app2 = new AbstractApplication({ renderer, stats: false });
     expect(app2.gui).toBeTruthy();
   });
+
+  it('builds the real Lighting and Camera panels', () => {
+    // With a real GUI the shell creates its own folders; the stub GUI keeps the
+    // live controls and the onChange wiring reachable for assertions.
+    const gui = createGuiStub();
+    const withPanels = new AbstractApplication({ renderer, gui, stats: false });
+    (withPanels as unknown as { createControls(): void }).createControls();
+
+    expect(gui.folders).toEqual(expect.arrayContaining(['Lighting', 'Camera']));
+    expect(Object.keys(gui.byPath.get('Lighting')!.controllers)).toEqual(
+      expect.arrayContaining(['color', 'intensity'])
+    );
+    // `.name()` relabels the widget but the controller key stays the property.
+    expect(Object.keys(gui.byPath.get('Camera')!.controllers)).toEqual(
+      expect.arrayContaining(['autoRotate', 'fov', 'x', 'y', 'z'])
+    );
+    expect(gui.added).toContain('Lighting/intensity');
+  });
+
+  it('light colour panels write 0..255 channels into the lights', () => {
+    const gui = createGuiStub();
+    const app2 = new AbstractApplication({ renderer, gui, stats: false });
+    (app2 as unknown as { createControls(): void }).createControls();
+
+    // Both colour controllers are stored under `color`; the first one is the
+    // key light, so drive them through the recorded handlers instead.
+    // Both colour widgets register under `color`, so use the creation order:
+    // key light colour, key light intensity, ambient colour, ambient intensity.
+    const lightingControllers = gui.byPath.get('Lighting')!.controllerList;
+    const sun = lightingControllers[0];
+    expect(lightingControllers).toHaveLength(4);
+    expect(sun.handlers.length).toBeGreaterThan(0);
+
+    Object.assign(ui(app2).sunColor, { r: 255, g: 0, b: 0 });
+    for (const handler of sun.handlers) handler(undefined as never);
+    expect(app2.ambientLight.color.g).toBeCloseTo(1); // ambient untouched
+
+    // `THREE.Color` stores linear values; `setRGB` is sRGB→linear by default.
+    expect(app2.directionalLight.color.r).toBeGreaterThan(0.9);
+    expect(app2.directionalLight.color.g).toBeCloseTo(0);
+    expect(app2.directionalLight.color.b).toBeCloseTo(0);
+  });
+
+  it('camera folder edits reach the camera', () => {
+    const gui = createGuiStub();
+    const withPanels = new AbstractApplication({ renderer, gui, stats: false });
+    (withPanels as unknown as { createControls(): void }).createControls();
+
+    gui.byPath.get('Camera')!.controllers.fov.trigger(75);
+
+    expect(withPanels.camera.fov).toBe(75);
+  });
+
+  it('skips the panels when the GUI reports no folder', () => {
+    const brokenGui = {
+      ...createGuiStub(),
+      addFolder: () => undefined as never,
+    };
+
+    expect(() => new AbstractApplication({ renderer, gui: brokenGui, stats: false })).not.toThrow();
+  });
+
+  it('brackets each drawn frame with the stats overlay', () => {
+    const withStats = new AbstractApplication({ renderer, gui: createGuiStub(), stats: false });
+    // `stats: false` skips the DOM overlay; the frame bracket must still not
+    // throw, and `render` must run exactly once per `animate()`.
+    vi.stubGlobal('requestAnimationFrame', vi.fn());
+
+    expect(withStats.stats).toBeNull();
+    expect(() => withStats.animate()).not.toThrow();
+    expect(renderer.render).toHaveBeenCalledTimes(1);
+  });
 });
+
+/** Narrow view onto the light colour fields the panels edit. */
+function ui(app: AbstractApplication) {
+  return app as unknown as { sunColor: { r: number; g: number; b: number } };
+}

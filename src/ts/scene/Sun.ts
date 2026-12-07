@@ -3,6 +3,7 @@ import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflar
 
 import { SUN_DEFAULTS } from '../config/appearance';
 import type { Rng } from '../core/Rng';
+import ColorGUIHelper from '../utils/ColorGUIHelper';
 import type { Folder } from '../ui/gui';
 import SunTexture from '../tools/SunTexture';
 
@@ -56,7 +57,8 @@ export default class Sun extends THREE.Object3D {
     if (!folder) return;
 
     folder
-      .addColor({ color: this.params.color } as unknown as { color: string }, 'color')
+      // See `ColorGUIHelper`: a literal here silently swallows the edit.
+      .addColor(new ColorGUIHelper(this.params, 'color'), 'color')
       .onChange(() => this.updateMaterial());
 
     folder.add(this.params, 'showTextureMap').onChange((value: boolean) => {

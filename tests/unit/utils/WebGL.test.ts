@@ -68,4 +68,17 @@ describe('WebGL probe', () => {
       holder.WebGL2RenderingContext = original;
     }
   });
+
+  it('returns false when the canvas throws while probing', () => {
+    const canvasPatch = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
+      throw new Error('context creation failed');
+    });
+
+    try {
+      expect(WebGL.isWebGLAvailable()).toBe(false);
+      expect(WebGL.isWebGL2Available()).toBe(false);
+    } finally {
+      canvasPatch.mockRestore();
+    }
+  });
 });

@@ -9,8 +9,9 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Planet from '@/scene/Planet';
+import { CLOUD_RADIUS_RATIO } from '@/config/planet';
 import type { PlanetInternals } from '../../helpers/types';
-import { createSceneFixture, type SceneFixture } from '../../helpers/scene';
+import { createSceneFixture, type RecordingGui, type SceneFixture } from '../../helpers/scene';
 
 describe('Planet', () => {
   let fixture: SceneFixture;
@@ -124,5 +125,179 @@ describe('Planet', () => {
     planet.params.rotate = true;
     planet.update();
     expect(planet.sphere.rotation.y).toBeCloseTo(initial + planet.params.rotationSpeed);
+  });
+
+  it('places the cloud shell outside the surface', () => {
+    expect(planet.clouds.radius).toBeCloseTo(planet.radius * CLOUD_RADIUS_RATIO);
+  });
+
+  it('applies a generated world to params, noise fields and the shells', () => {
+    const world = fixture.worldGenerator.generate('applicable');
+
+    planet.applyWorld(world);
+
+    expect(planet.seed).toBe(world.seedValue);
+    expect(planet.seedValue).toBe(world.seedValue);
+    expect(planet.params.waterLevel).toBeCloseTo(world.planet.waterLevel);
+    expect(planet.heightNoise).toEqual(world.heightNoise);
+    expect(planet.moistureNoise).toEqual(world.moistureNoise);
+    expect(planet.clouds.params.opacity).toBeCloseTo(world.clouds.opacity);
+    expect(planet.atmosphere.params.color.getHex()).toBe(world.atmosphere.color);
+  });
+
+  it('derives the water colour from the world generator stream', () => {
+    const twin = new Planet(createSceneFixture('Ezrohzo Esogam').context);
+
+    expect(planet.randomWaterColor().getHexString()).toBe(twin.randomWaterColor().getHexString());
+  });
+
+  it('exposes the rotation flag for the GUI', () => {
+    planet.params.rotate = true;
+    expect(planet.rotate).toBe(true);
+
+    planet.params.rotate = false;
+    expect(planet.rotate).toBe(false);
+  });
+});
+
+describe('Planet GUI panel', () => {
+  let fixture: SceneFixture;
+  let gui: RecordingGui;
+  let planet: Planet;
+
+  beforeEach(() => {
+    fixture = createSceneFixture('gui-seed');
+    gui = fixture.gui as RecordingGui;
+    planet = new Planet(fixture.context);
+  });
+
+  const folder = (path: string) => {
+    const found = gui.byPath.get(path);
+    if (!found) throw new Error(`Missing GUI folder: ${path}`);
+    return found;
+  };
+
+  it('rebuilds the Planet folder with every documented control', () => {
+    // A decomposition without this folder shipped once; the panel vanished
+    // from the UI while all unit tests stayed green.
+    expect(gui.folders).toContain('Planet');
+
+    expect(Object.keys(folder('Planet').controllers).sort()).toEqual(
+      [
+        'displayMap',
+        'metalness',
+        'normalScale',
+        'rotate',
+        'rotationSpeed',
+        'roughness',
+        'showBiomeMap',
+        'visible',
+        'waterLevel',
+        'wireframe',
+        'displacementScale',
+        'bumpScale',
+        'color',
+      ].sort()
+    );
+  });
+
+  it('offers the five display maps plus the two noise sub-folders', () => {
+    expect(folder('Planet').folders).toEqual(['Height Noise', 'Moisture Noise']);
+    expect(Object.keys(folder('Planet/Height Noise').controllers).sort()).toEqual([
+      'mixScale',
+      'res1',
+      'res2',
+      'resMix',
+      'ridgesType',
+    ]);
+    expect(Object.keys(folder('Planet/Moisture Noise').controllers).sort()).toEqual([
+      'mixScale',
+      'res1',
+      'res2',
+      'resMix',
+      'ridgesType',
+    ]);
+  });
+
+  it('toggles sphere visibility from the panel', () => {
+    folder('Planet').controllers.visible.trigger(false);
+    expect(planet.sphere.visible).toBe(false);
+
+    folder('Planet').controllers.visible.trigger(true);
+    expect(planet.sphere.visible).toBe(true);
+  });
+
+  it('re-bakes the colour map when the water level or colour changes', () => {
+    const render = vi.spyOn(planet.textureMap, 'render');
+
+    folder('Planet').controllers.waterLevel.trigger(0.33);
+    folder('Planet').controllers.color.trigger('#123456');
+
+    expect(render).toHaveBeenCalledTimes(2);
+    expect(planet.materials[0].map).toBe(planet.textureMaps[0]);
+  });
+
+  it('re-bakes the height field and everything downstream of it', () => {
+    const height = vi.spyOn(planet.heightMap, 'render');
+    const colour = vi.spyOn(planet.textureMap, 'render');
+    const roughness = vi.spyOn(planet.roughnessMap, 'render');
+    const normal = vi.spyOn(planet.normalMap, 'render');
+
+    folder('Planet/Height Noise').controllers.res1.trigger(2);
+    fixture.flush();
+
+    expect(height).toHaveBeenCalledTimes(1);
+    // Downstream of the height field: colour + roughness + normals.
+    expect(colour).toHaveBeenCalledTimes(1);
+    expect(roughness).toHaveBeenCalledTimes(1);
+    expect(normal).toHaveBeenCalledTimes(1);
+    expect(planet.heightNoise.res1).toBe(2);
+  });
+
+  it('re-bakes the moisture field and the colour map', () => {
+    const moisture = vi.spyOn(planet.moistureMap, 'render');
+    const colour = vi.spyOn(planet.textureMap, 'render');
+
+    folder('Planet/Moisture Noise').controllers.ridgesType.trigger(2);
+    fixture.flush();
+
+    expect(moisture).toHaveBeenCalledTimes(1);
+    expect(colour).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches the displayed map from the panel', () => {
+    planet.render();
+    fixture.flush();
+
+    folder('Planet').controllers.displayMap.trigger('roughnessMap');
+
+    expect(planet.params.displayMap).toBe('roughnessMap');
+    expect(planet.materials[0].map).toBe(planet.roughnessMaps[0]);
+  });
+
+  it('shows and hides the biome canvas', () => {
+    const visibleCanvas = vi.spyOn(planet.biome, 'visibleCanvas');
+
+    folder('Planet').controllers.showBiomeMap.trigger(true);
+
+    expect(visibleCanvas).toHaveBeenCalledWith(true);
+  });
+
+  it('updates PBR scalars without a rebake', () => {
+    const render = vi.spyOn(planet.textureMap, 'render');
+
+    for (const property of ['roughness', 'metalness', 'bumpScale', 'displacementScale', 'normalScale']) {
+      folder('Planet').controllers[property].trigger(0.5);
+    }
+
+    expect(render).not.toHaveBeenCalled();
+    expect(planet.materials[0].roughness).toBeCloseTo(planet.params.roughness);
+    expect(planet.materials[0].displacementScale).toBeCloseTo(planet.params.displacementScale);
+    expect(planet.materials[0].normalScale?.x).toBeCloseTo(planet.params.normalScale);
+  });
+
+  it('skips the panel when no GUI is injected', () => {
+    const headless = createSceneFixture('no-gui');
+    expect(() => new Planet({ ...headless.context, gui: undefined })).not.toThrow();
   });
 });

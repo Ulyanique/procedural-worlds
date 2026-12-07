@@ -23,6 +23,7 @@ import TextureEnvMap from '../tools/TextureEnvMap';
 import NormalEnvMap from '../tools/NormalEnvMap';
 import RoughnessEnvMap from '../tools/RoughnessEnvMap';
 import { createSphereGeometry } from './sphereGeometry';
+import ColorGUIHelper from '../utils/ColorGUIHelper';
 
 export const CUBE_FACES = 6;
 export const DEFAULT_PLANET_RADIUS = 1000.0;
@@ -353,8 +354,11 @@ export default class Planet extends THREE.Object3D {
       .add(this.params, 'waterLevel', 0, 1.0)
       .listen()
       .onChange(() => this.updateTexture());
+    // `addColor` needs a `{ color: '#rrggbb' }` accessor. Passing a fresh
+    // literal made lil-gui write the hex string into the literal, so the water
+    // colour never changed (the panel looked alive but did nothing).
     folder
-      .addColor({ color: this.params.waterColor } as unknown as { color: string }, 'color')
+      .addColor(new ColorGUIHelper(this.params, 'waterColor'), 'color')
       .listen()
       .onChange(() => this.updateTexture());
 

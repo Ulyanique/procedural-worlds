@@ -29,3 +29,38 @@ describe('ColorGUIHelper', () => {
     expect(helper.color).toBe('#123456');
   });
 });
+
+describe('ColorGUIHelper with lil-gui semantics', () => {
+  it('writes through to the real THREE.Color, not to a literal', () => {
+    const params = { waterColor: new THREE.Color(0x000000) };
+    const helper = new ColorGUIHelper(params, 'waterColor');
+
+    // This is what lil-gui's color input does on `input`.
+    helper.color = '#44aa88';
+
+    expect(params.waterColor.getHexString()).toBe('44aa88');
+    expect(helper.color).toBe('#44aa88');
+    expect(params.waterColor).toBeInstanceOf(THREE.Color);
+  });
+
+  it('reads and writes 0..255 light channels', () => {
+    const light = { r: 255, g: 255, b: 255 };
+    const helper = new ColorGUIHelper(light, 'r');
+
+    expect(helper.color).toBe('#ffffff');
+
+    helper.color = '#102030';
+
+    expect(light).toEqual({ r: 16, g: 32, b: 48 });
+    expect(helper.color).toBe('#102030');
+  });
+
+  it('survives a value it cannot read', () => {
+    const helper = new ColorGUIHelper({ weird: 'nope' }, 'weird');
+
+    expect(helper.color).toBe('#000000');
+    expect(() => {
+      helper.color = '#ffffff';
+    }).not.toThrow();
+  });
+});

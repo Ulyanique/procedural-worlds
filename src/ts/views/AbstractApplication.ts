@@ -5,6 +5,7 @@ import GUI from 'lil-gui';
 import Stats from 'stats.js';
 
 import RenderQueue from '../core/RenderQueue';
+import ColorGUIHelper from '../utils/ColorGUIHelper';
 import type { GuiLike } from '../ui/gui';
 
 export interface ApplicationOptions {
@@ -98,12 +99,12 @@ export default class AbstractApplication {
     const lightFolder = this._gui.addFolder('Lighting');
     if (!lightFolder) return;
 
-    lightFolder.addColor(this.sunColor as unknown as { color: string }, 'r').onChange(() => {
+    lightFolder.addColor(new ColorGUIHelper(this.sunColor, 'r'), 'color').onChange(() => {
       this.directionalLight.color.setRGB(this.sunColor.r / 255, this.sunColor.g / 255, this.sunColor.b / 255);
     });
     lightFolder.add(this.directionalLight, 'intensity', 0.0, 3.0);
 
-    lightFolder.addColor(this.ambientColor as unknown as { color: string }, 'r').onChange(() => {
+    lightFolder.addColor(new ColorGUIHelper(this.ambientColor, 'r'), 'color').onChange(() => {
       this.ambientLight.color.setRGB(
         this.ambientColor.r / 255,
         this.ambientColor.g / 255,

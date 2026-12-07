@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SHELL_RADII } from '../config/appearance';
 import type { Rng } from '../core/Rng';
 import type { Folder } from '../ui/gui';
+import ColorGUIHelper from '../utils/ColorGUIHelper';
 
 import vertShader from '!raw-loader!glslify-loader!../shaders/glow.vert';
 import fragShader from '!raw-loader!glslify-loader!../shaders/glow.frag';
@@ -76,7 +77,8 @@ export default class Glow extends THREE.Object3D {
       .onChange(() => this.updateMaterial());
 
     folder
-      .addColor({ color: this.params.color } as unknown as { color: string }, 'color')
+      // See `ColorGUIHelper`: a literal here silently swallows the edit.
+      .addColor(new ColorGUIHelper(this.params, 'color'), 'color')
       .listen()
       .onChange(() => this.updateMaterial());
 

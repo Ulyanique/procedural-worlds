@@ -247,3 +247,59 @@ describe('Main without a GUI', () => {
     expect(() => new Main({ gui: undefined, renderer: createRendererStub(), stats: false })).not.toThrow();
   });
 });
+
+describe('Main GUI panel', () => {
+  it('offers the seed, resolution, auto-generate and bloom controls', () => {
+    const gui = createGuiStub();
+    new Main({ gui, renderer: createRendererStub(), stats: false });
+
+    expect(gui.folders).toEqual(expect.arrayContaining(['General', 'Post Processing']));
+    expect(Object.keys(gui.byPath.get('General')!.controllers)).toEqual(
+      expect.arrayContaining(['resolution', 'autoGenerate', 'autoGenTime', 'seedString'])
+    );
+    expect(Object.keys(gui.byPath.get('Post Processing')!.controllers)).toContain('bloom');
+  });
+
+  it('regenerates when the resolution changes', () => {
+    const gui = createGuiStub();
+    const app = new Main({ gui, renderer: createRendererStub(), stats: false });
+    const regenerate = vi.spyOn(app, 'regenerate');
+
+    gui.byPath.get('General')!.controllers.resolution.trigger(256);
+
+    expect(app.params.resolution).toBe(256);
+    expect(regenerate).toHaveBeenCalled();
+  });
+
+  it('keeps the auto-generate interval in sync with the slider', () => {
+    const gui = createGuiStub();
+    const app = new Main({ gui, renderer: createRendererStub(), stats: false });
+
+    gui.byPath.get('General')!.controllers.autoGenTime.trigger(30);
+
+    expect((app as unknown as { autoGenCountMax: number }).autoGenCountMax).toBe(30 * 60);
+  });
+
+  it('rolls a new world when the seed field is edited', () => {
+    const gui = createGuiStub();
+    const app = new Main({ gui, renderer: createRendererStub(), stats: false });
+    const update = vi.spyOn(app, 'updateUrlAndRegenerate');
+
+    gui.byPath.get('General')!.controllers.seedString.trigger('Typed Seed');
+
+    expect(app.params.seedString).toBe('Typed Seed');
+    expect(update).toHaveBeenCalled();
+    expect(window.location.search).toContain('Typed%20Seed');
+  });
+
+  it('rolls a new world on Space', () => {
+    const gui = createGuiStub();
+    const app = new Main({ gui, renderer: createRendererStub(), stats: false });
+    const randomize = vi.spyOn(app, 'randomize');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ' }));
+
+    expect(randomize).toHaveBeenCalledTimes(1);
+  });
+});

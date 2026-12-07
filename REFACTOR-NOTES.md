@@ -32,6 +32,21 @@ live code path.
 | URL contract (`?seed=`, `pushState`, `popstate`, Space, `New`)              | `unit/app/Main.test.ts`                                               |
 | Determinism of a rolled world                                               | two `WorldGenerator('seed')` instances produce identical params       |
 
+## Fixed in passing (behaviour bugs the tests caught)
+
+- **Every colour picker in the GUI was dead.** The panels called
+  `addColor({ color: params.x }, 'color')` — a throw-away object literal — so
+  lil-gui wrote the new hex string into the literal and the real `THREE.Color`
+  (or the light's `{r,g,b}`) never changed. All seven pickers (planet water,
+  atmosphere, ring, clouds, glow, sun, and both light colours) now go through
+  `utils/ColorGUIHelper`; verified in the browser by driving the water swatch
+  and watching the ocean turn red.
+- **The seed's words were not seeded.** `random-lorem` draws from `Math.random()`,
+  so only the word _count_ depended on the RNG; `generateSeed(rng)` now routes
+  `Math.random` through the stream for the duration of the call and restores it.
+- **`H` never toggled the overlay** (`keyCode === '72'` compared a string),
+  and the GUI seed field committed on every keystroke instead of `onFinishChange`.
+
 ## Not identical: the `seed → world` mapping
 
 A given `?seed=…` now produces a **different planet** than before the refactor.

@@ -79,4 +79,22 @@ describe('normaliseSeed', () => {
     expect(normaliseSeed('  abc ')).toBe('abc');
     expect(normaliseSeed(null)).toBe('');
   });
+
+  it('keeps the fragment when adding a parameter', () => {
+    expect(updateQueryString('seed', 'New', 'https://example.com/#frag')).toBe(
+      'https://example.com/?seed=New#frag'
+    );
+  });
+
+  it('keeps the fragment when replacing a parameter', () => {
+    expect(updateQueryString('seed', 'New', 'https://example.com/?seed=Old#frag')).toBe(
+      'https://example.com/?seed=New#frag'
+    );
+  });
+
+  it('keeps the fragment when removing a parameter', () => {
+    expect(updateQueryString('seed', undefined, 'https://example.com/?seed=Old#frag')).toBe(
+      'https://example.com/#frag'
+    );
+  });
 });

@@ -85,4 +85,19 @@ describe('index boot', () => {
     expect(document.getElementById('webglmessage')).not.toBeNull();
     expect(document.getElementById('canvas-container')?.textContent).toContain('WebGL');
   });
+
+  it('boots immediately when the document is already parsed', async () => {
+    // `readyState !== 'loading'` is the fast path for a deferred script.
+    const readyState = vi
+      .spyOn(document, 'readyState', 'get')
+      .mockReturnValue('complete' as DocumentReadyState);
+
+    try {
+      await import('@/index');
+      // No DOMContentLoaded dispatch: boot has to have run synchronously.
+      expect(document.getElementById('canvas-container')).not.toBeNull();
+    } finally {
+      readyState.mockRestore();
+    }
+  });
 });

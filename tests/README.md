@@ -35,10 +35,11 @@ npm run test:coverage   # with v8 coverage + thresholds
 
 ## Coverage policy
 
-Thresholds in `vitest.config.ts` are a floor and only move up. Current floor
-after the decomposition PR: **statements 80 / branches 70 / functions 65 /
-lines 81** (actual: 90.6 / 79.7 / 73.6 / 91.4). The next step ratchets to the
-actual numbers once the remaining scene contracts are covered.
+Thresholds in `vitest.config.ts` are a floor and only move up. Current floor:
+**statements 96 / branches 85 / functions 90 / lines 96** (actual: 97.6 / 87.7 /
+92.1 / 97.9, 332 tests). The remaining gaps are deliberate: WebGL renderer
+internals that only exist in a real context, and a couple of defensive
+branches in `index.ts` / `utils/WebGL.ts`.
 
 Files listed in the dead-code inventory in `AGENTS.md` are excluded from
 coverage: they are not part of the bundle, and counting them only masks the

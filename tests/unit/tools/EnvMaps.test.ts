@@ -152,4 +152,21 @@ describe('AbstractEnvMap contract', () => {
       expect(material.uniforms.nebulaMap.value).toBe(nebulaMap);
     }
   });
+
+  it('visible() toggles the six bake planes (was a no-op typo)', () => {
+    const envMap = create(NoiseEnvMap);
+
+    envMap.visible(false);
+    expect(envMap.planes.every((plane) => plane.visible === false)).toBe(true);
+
+    envMap.visible(true);
+    expect(envMap.planes.every((plane) => plane.visible === true)).toBe(true);
+  });
+
+  it('subclasses must provide setupMaterials()', () => {
+    const AbstractEnvMap = (NoiseEnvMap as unknown as { __proto__: { prototype: object } }).__proto__;
+    const prototype = AbstractEnvMap.prototype as { setupMaterials: () => void };
+
+    expect(() => prototype.setupMaterials()).toThrow(/must be implemented/);
+  });
 });
