@@ -74,6 +74,27 @@ framing, GUI, effects), but they cannot be used as a pixel baseline for the
 same seed. Any baseline pinned from now on is stable: two consecutive captures
 of the current build differ by ~5 pixels out of 1 024 000 (antialiasing).
 
+## The bundle no longer depends on the network
+
+The production bundle was 994 KiB of JS+CSS plus **8.45 MiB of copied textures**,
+and every page load made six blocking cross-origin requests to
+`fonts.googleapis.com` and `cdnjs.cloudflare.com`.
+
+| Change                                                           | Effect                                                                                                      |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| dropped the unused CDN `<link>`s from `src/templates/index.html` | −6 blocking requests; nothing referenced MDL, Roboto, Lato, Raleway or Material Icons                       |
+| self-hosted Inter via `@fontsource/inter`                        | the same font, 194 KiB on disk, zero third-party requests                                                   |
+| dropped the full Bootstrap stylesheet                            | −218 KiB CSS; the page only used `.container`, `.text-center`, `.btn`, `.btn-primary`, now four local rules |
+| copied only `textures/flare/`                                    | −8.09 MiB of assets that only the reference scenes (`PlanetEarth`, `SkyBox`) imported                       |
+| no source maps in production                                     | `dist/` 4.7 MiB → 1.4 MiB; `npm run build:debug` brings them back                                           |
+| `performance` limits matched to Three.js                         | build prints zero warnings instead of five unfixable ones                                                   |
+| removed `ProvidePlugin` (jQuery) and `ify-loader`                | both were dead: no `$` in `src/`, no browserify-transform glsl packages left                                |
+
+Verified visually against the pinned baseline with
+`node tools/compare-shots.mjs artifacts/unit-cov-planet.png artifacts/css-after5.png`
+on the same seed: **37 differing pixels out of 1 024 000** (antialiasing), i.e.
+the page still renders identically.
+
 ## Decision
 
 **Option 1 — accept the change** (confirmed with the project owner after the

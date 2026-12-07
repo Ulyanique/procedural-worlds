@@ -175,6 +175,32 @@ part of a refactor. Do not delete them without asking.
 Live code path: `index.ts` → `main/main.ts` → `scene/*` (except the table
 above), `core/*`, `config/*`, `ui/*`, `tools/*` (except `StarEnvMap`).
 
+## Bundle and external requests
+
+Everything the page needs is bundled or copied; a production build must not make
+a single cross-origin request. This is easy to regress by adding a `<link
+href="https://…">` to `src/templates/index.html`.
+
+- Baseline before this was fixed: `fonts.googleapis.com` (5 requests) +
+  `cdnjs.cloudflare.com` (Material Design Lite) on every load. None of it was
+  referenced by the markup; typography is Inter.
+- Fonts: `@fontsource/inter` (`latin-400.css` / `latin-700.css`, imported from
+  `src/scss/index.scss`). The `woff2?` rule in `webpack.config.js` emits them to
+  `assets/fonts/`. Do not re-add a Google Fonts `@import`.
+- Bootstrap's stylesheet is **not** imported. If you need a component class,
+  copy the rule into `_bootstrap-overrides.scss` instead of re-importing the
+  framework (221 KiB of CSS for three classes).
+- `dist/` weights at the time of writing: runtime 1.3 KiB, vendor 642 KiB
+  (Three.js), main 129 KiB, CSS 3.8 KiB, fonts 194 KiB, flare textures 358 KiB.
+- No source maps in production (`SOURCE_MAPS=true npm run build`, i.e.
+  `npm run build:debug`, when you need them); they used to add 3.5 MiB.
+- `performance.maxAssetSize` / `maxEntrypointSize` in `webpack.config.js` are
+  raised to 800/1200 KiB because Three.js alone exceeds the 244 KiB default.
+  A clean build therefore prints **no warnings** — treat any new one as a
+  regression.
+- Check for stray requests with a headless run: `page.on('request')` and look
+  for anything that is not `localhost:8080`.
+
 ## CI workflow
 
 The workflow lives in `ci/github-actions.yml` because the automation token in

@@ -124,11 +124,14 @@ The Webpack config (`webpack.config.js`) handles:
 - **TypeScript** via `babel-loader` (Babel 8 + `@babel/preset-typescript`) — no `tsc` emit, type-checking is a separate `npm run typecheck`
 - **Three.js alias** — `three$` resolves to `three/build/three.module.js` to ensure a single instance
 - **GLSL** — `.glsl/.frag/.vert` files in `src/ts/shaders/` go through `raw-loader` → `glslify-loader` with `glslify-hex` transform
-- **glslify browserify transforms** — `ify-loader` applied to `node_modules/` (excluding `popper.js`) to handle glsl packages that ship CommonJS browserify transforms
-- **CSS** — SCSS compiled via `sass-loader` → `css-loader` → `MiniCssExtractPlugin`; cssnano minimises in production with svgo disabled (Bootstrap's URL-encoded SVG data URIs are incompatible with svgo)
+- **CSS** — SCSS compiled via `sass-loader` → `css-loader` → `MiniCssExtractPlugin`; cssnano minimises in production with `svgo: false` (its SVG optimiser trips on URL-encoded `data:image/svg+xml` values)
+- **Fonts** — Inter is self-hosted through `@fontsource/inter` (latin 400/700) and emitted to `assets/fonts/`; the build never reaches out to `fonts.googleapis.com`
 - **Assets** — images inlined as data URLs below 8 KiB, emitted to `assets/textures/` above
-- **Vendor split** — `node_modules/` chunked into a separate `vendor.[hash].js`
-- **Output** — `dist/` with content-hash filenames; `output.clean: true` removes stale files
+- **Copied assets** — only `src/assets/textures/flare/` is copied to `dist/` (the lens flare builds texture paths at runtime); every other texture is imported by a module and bundled on demand
+- **Vendor split** — `node_modules/` chunked into a separate `vendor.[hash].js` (~640 KiB, almost all of it Three.js)
+- **Output** — `dist/` with content-hash filenames; `output.clean: true` removes stale files. Production builds ship **no source maps**; use `npm run build:debug` when you need them.
+
+No CSS framework is imported any more. The page uses `.container`, `.text-center`, `.btn` and `.btn-primary`, which are defined in `src/scss/_bootstrap-overrides.scss`; the rest of the styling is id-based in `_global.scss`.
 
 ---
 

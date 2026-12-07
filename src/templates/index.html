@@ -6,16 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Procedural Worlds</title>
 
-    <link
-      href="https://cdnjs.cloudflare.com/ajax/libs/material-design-lite/1.3.0/material.indigo-blue.min.css"
-      rel="stylesheet"
-      type="text/css"
-    />
-
-    <link href="https://fonts.googleapis.com/css?family=Roboto" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css?family=Lato" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css?family=Raleway" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+    <!--
+      No CDN stylesheets: the page used Material Design Lite, four Google Fonts
+      and Material Icons, none of which are referenced by the markup or SCSS
+      (typography is Inter, imported from the bundle). They were six blocking
+      requests to fonts.googleapis.com / cdnjs.cloudflare.com.
+    -->
 
     <!-- bundle.css is injected here by html-webpack-plugin -->
   </head>

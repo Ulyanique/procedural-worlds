@@ -1,4 +1,8 @@
 // Bootstrap overrides for this template
+//
+// The full Bootstrap stylesheet (221 KiB) is no longer imported: the page only
+// uses `.container`, `.text-center`, `.btn` and `.btn-primary`, so the few base
+// rules those rely on are inlined at the bottom of this file.
 .bg-primary {
   background: $theme-primary;
   background: -webkit-linear-gradient($theme-primary, darken($theme-primary, 5%));
@@ -43,8 +47,42 @@
 }
 
 .btn {
+  display: inline-block;
+  padding: 6px 12px;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+  text-decoration: none;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid transparent;
+  transition:
+    color 0.15s ease-in-out,
+    background-color 0.15s ease-in-out,
+    border-color 0.15s ease-in-out;
   border-radius: 300px;
   @include alt-font;
+}
+
+// `.btn-primary` used to pull Bootstrap's blue background; the HUD button is
+// styled by `#newPlanetButton` in `_global.scss`, so the modifier only sets the
+// text colour and lets that rule win.
+.btn-primary {
+  color: #ffffff;
+  background-color: transparent;
+  border-color: transparent;
+}
+
+// The wrapper must not get a height of its own: the WebGL canvas is appended to
+// `body` and sized to the window, so a full-height wrapper pushes it below the
+// fold (black screen).
+.container {
+  width: 100%;
+}
+
+.text-center {
+  text-align: center;
 }
 
 .btn-xl {
