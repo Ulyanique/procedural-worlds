@@ -94,8 +94,15 @@ The sparse `git checkout` of a large repo can take ~10 minutes; prefer cloning
 with `--depth 1` and checking out only the directories listed above.
 
 In GitHub Actions the same problem is solved with plain `apt-get`
-(`libnss3 libnspr4 …`) — see `.github/workflows/ci.yml`. Only this sandbox lacks
+(`libnss3 libnspr4 …`) — see `ci/github-actions.yml`. Only this sandbox lacks
 the mirrors.
+
+## CI workflow
+
+The workflow lives in `ci/github-actions.yml` because the automation token in
+this environment cannot push to `.github/workflows/`. Install it with
+`mkdir -p .github/workflows && cp ci/github-actions.yml .github/workflows/ci.yml`
+using a token that has the `workflows` scope.
 
 ## Conventions introduced by the refactor
 
