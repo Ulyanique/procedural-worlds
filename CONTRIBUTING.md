@@ -22,17 +22,29 @@ Technical reference for contributors. For a user-facing overview see [README.md]
 
 ```
 src/ts/
-  index.ts            — entry point; boots main/mainVR/mainWagner
-  main/               — three top-level entry modes
-    main.ts           — standard WebGL mode
-    mainVR.ts         — WebVR mode (webvr-polyfill)
-    mainWagner.ts     — post-processing variant
+  index.ts            — entry point; DOM-ready boot + WebGL probe, starts main/main.ts
+  core/               — engine-free logic: Rng, Seed, UrlState, WorldGenerator,
+                        RenderQueue, math, host/CanvasSurface (BakeTarget types)
+  config/             — named defaults (planet, appearance, post-processing)
+  main/               — top-level modes
+    main.ts           — standard WebGL mode (the shipped one)
+    mainVR.ts         — WebVR mode (webvr-polyfill) — kept, not bundled
+    mainWagner.ts     — post-processing variant — kept, not bundled
   scene/              — Three.js scene objects (one class per visual element)
   shaders/            — GLSL shader pairs (.frag / .vert) + glslify partials
   tools/              — GPU texture generators (AbstractCanvasTexture, env maps)
-  utils/              — helpers (RenderQueue, WebGL, loadTexture, ColorGUIHelper)
-  views/              — application base classes and LoadingBar
+  ui/                 — DOM and GUI: LoadingBar, Hud, gui types
+  utils/              — small helpers (WebGL probe, ColorGUIHelper, loadTexture)
+  views/              — application shell (AbstractApplication)
 ```
+
+Dependency direction is one-way: `core` ← `config` ← `scene`/`tools` ← `main`.
+Nothing reads `window.rng`/`window.gui` any more: scene classes receive a
+context object (`PlanetContext` in `scene/Planet.ts`) with the renderer, render
+queue, camera, light, RNG, world generator, seed and GUI.
+
+Files that are **not** part of the shipped bundle (kept for reference) are
+listed in the dead-code inventory in [AGENTS.md](AGENTS.md).
 
 ---
 
@@ -101,7 +113,7 @@ All extend `AbstractCanvasTexture` or `AbstractEnvMap`:
 
 ## RenderQueue
 
-`utils/RenderQueue.ts` serialises all async GPU texture uploads. Because `WebGLCubeRenderTarget` renders must complete before dependent materials are assigned, the queue ensures ordering without blocking the main thread. Each item is a `() => Promise<void>` pushed by scene objects; the queue drains one item per frame tick.
+`core/RenderQueue.ts` serialises all async GPU texture uploads. Because `WebGLCubeRenderTarget` renders must complete before dependent materials are assigned, the queue ensures ordering without blocking the main thread. Each item is a `() => Promise<void>` pushed by scene objects; the queue drains one item per frame tick.
 
 ---
 

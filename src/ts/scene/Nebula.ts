@@ -1,34 +1,63 @@
-// @ts-nocheck
 import * as THREE from 'three';
+
+import { NEBULA_DEFAULTS } from '../config/appearance';
+import type { Rng } from '../core/Rng';
+import type RenderQueue from '../core/RenderQueue';
+import type { BakeTarget } from '../core/host/CanvasSurface';
+import type { Folder } from '../ui/gui';
+import { createSphereGeometry } from './sphereGeometry';
 import NebulaEnvMap from '../tools/NebulaEnvMap';
 import NebulaTexture from '../tools/NebulaTexture';
 
+export interface NebulaContext {
+  renderer: BakeTarget;
+  renderQueue: RenderQueue;
+  rng: Rng;
+  gui?: { addFolder(name: string): Folder };
+}
+
+const CUBE_FACES = 6;
+const GEOMETRY_SEGMENTS = 64;
+
+/** Full-sky nebula: a baked cube map on a large inverted sphere. */
 export default class Nebula extends THREE.Object3D {
-  constructor() {
+  resolution = 1024;
+  radius: number;
+  seed = 0;
+
+  readonly params = {
+    ...NEBULA_DEFAULTS,
+    res1: 0,
+    res2: 0,
+    resMix: 0,
+    mixScale: 0,
+    showTextureMap: false,
+  };
+
+  readonly nebulaTexture: NebulaTexture;
+  readonly skyMap: NebulaEnvMap;
+  readonly skyMaps: THREE.Texture[];
+  readonly materials: THREE.MeshBasicMaterial[] = [];
+  readonly geometry: THREE.BufferGeometry;
+  readonly sphere: THREE.Mesh;
+
+  private readonly rng: Rng;
+
+  constructor(ctx: NebulaContext) {
     super();
 
-    this.resolution = 1024;
-    this.radius = 45000;
+    this.rng = ctx.rng.fork('nebula');
+    this.radius = this.params.radius;
+    this.params.res1 = this.rng.range(1.0, 3.0);
+    this.params.res2 = this.rng.range(1.0, 3.0);
+    this.params.resMix = this.rng.range(1.0, 3.0);
+    this.params.mixScale = this.rng.range(1.0, 3.0);
 
-    this.params = {
-      visible: true,
-      rotate: true,
-      rotationSpeed: 0.0002,
-      wireframe: false,
-      res1: this.randRange(1.0, 3.0),
-      res2: this.randRange(1.0, 3.0),
-      resMix: this.randRange(1.0, 3.0),
-      mixScale: this.randRange(1.0, 3.0),
-      opacity: 1.0,
-      showTextureMap: false,
-    };
-
-    this.nebulaTexture = new NebulaTexture();
-    this.skyMap = new NebulaEnvMap();
+    this.nebulaTexture = new NebulaTexture(this.rng);
+    this.skyMap = new NebulaEnvMap(ctx.renderer, ctx.renderQueue);
     this.skyMaps = this.skyMap.maps;
 
-    this.materials = [];
-    for (let i = 0; i < 6; ++i) {
+    for (let i = 0; i < CUBE_FACES; i += 1) {
       this.materials.push(
         new THREE.MeshBasicMaterial({
           color: new THREE.Color(0xffffff),
@@ -40,27 +69,15 @@ export default class Nebula extends THREE.Object3D {
       );
     }
 
-    this.geometry = new THREE.BoxGeometry(1, 1, 1, 64, 64, 64);
-    const pos = this.geometry.attributes.position.array;
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.length; i += 3) {
-      v.set(pos[i], pos[i + 1], pos[i + 2])
-        .normalize()
-        .multiplyScalar(this.radius);
-      pos[i] = v.x;
-      pos[i + 1] = v.y;
-      pos[i + 2] = v.z;
-    }
-    this.geometry.attributes.position.needsUpdate = true;
-    this.computeGeometry(this.geometry);
+    this.geometry = createSphereGeometry(this.radius, GEOMETRY_SEGMENTS);
     this.sphere = new THREE.Mesh(this.geometry, this.materials);
     this.add(this.sphere);
 
-    this.createControls();
+    this.createControls(ctx);
   }
-
-  createControls() {
-    const nebulaFolder = window.gui.addFolder('Nebula');
+  private createControls(ctx: NebulaContext): void {
+    const nebulaFolder = ctx.gui?.addFolder('Nebula');
+    if (!nebulaFolder) return;
 
     nebulaFolder.add(this.params, 'visible').onChange((value) => {
       this.sphere.visible = value;
@@ -99,19 +116,19 @@ export default class Nebula extends THREE.Object3D {
     });
   }
 
-  update() {
+  update(): void {
     if (this.params.rotate) {
       this.rotation.y += this.params.rotationSpeed;
     }
   }
 
-  generateTexture() {
+  generateTexture(): void {
     this.nebulaTexture.generateTexture({});
   }
 
-  render(props = {}) {
+  render(_props: Record<string, unknown> = {}): void {
     this.generateTexture();
-    this.seed = this.randRange(0, 1000);
+    this.seed = this.rng.range(0, 1000);
     this.updateMaterial();
 
     this.skyMap.render({
@@ -125,25 +142,13 @@ export default class Nebula extends THREE.Object3D {
     });
   }
 
-  updateMaterial() {
-    for (let i = 0; i < 6; ++i) {
+  updateMaterial(): void {
+    for (let i = 0; i < CUBE_FACES; i += 1) {
       const material = this.materials[i];
       material.map = this.skyMaps[i];
       material.opacity = this.params.opacity;
       material.wireframe = this.params.wireframe;
       material.needsUpdate = true;
     }
-  }
-
-  randRange(low, high) {
-    const range = high - low;
-    const n = window.rng() * range;
-    return low + n;
-  }
-
-  computeGeometry(geometry) {
-    geometry.computeVertexNormals();
-    geometry.computeBoundingSphere();
-    geometry.computeBoundingBox();
   }
 }

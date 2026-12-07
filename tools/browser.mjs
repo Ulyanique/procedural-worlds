@@ -15,7 +15,10 @@
  * See AGENTS.md for the full workflow and known sandbox limitations.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { brotliDecompressSync } from 'node:zlib';
 
 import chromium from '@sparticuz/chromium';
 import { chromium as playwrightChromium } from 'playwright-core';
@@ -36,6 +39,7 @@ export function parseArgs(argv) {
     url: '',
     screenshot: '',
     waitFor: '',
+    waitUntilBaked: false,
     eval: '',
     timeout: 30000,
     settle: 8000,
@@ -66,6 +70,10 @@ export function parseArgs(argv) {
         args.timeout = Number(value);
         i += 1;
         break;
+      case '--wait-until-baked':
+        // Boolean flag: no value follows, so do not skip the next argument.
+        args.waitUntilBaked = true;
+        break;
       case '--settle':
         args.settle = Number(value);
         i += 1;
@@ -85,6 +93,34 @@ export function parseArgs(argv) {
   return args;
 }
 
+/**
+ * The Chromium build needs NSS/NSPR, which the package ships separately in
+ * `bin/al2023.tar.br` (the bundle AWS Lambda's AL2023 runtime uses). Unpacking
+ * it and pointing `LD_LIBRARY_PATH` at it is enough on any glibc ≥ 2.34 host —
+ * no apt packages, no source build.
+ */
+export function ensureNssLibraries() {
+  const target = join(tmpdir(), 'sparticuz-nss');
+  const libNSpr = join(target, 'lib', 'libnspr4.so');
+  if (existsSync(libNSpr)) return join(target, 'lib');
+
+  try {
+    const archive = join(process.cwd(), 'node_modules/@sparticuz/chromium/bin/al2023.tar.br');
+    if (!existsSync(archive)) return null;
+
+    const libDir = join(target, 'lib');
+    mkdirSync(libDir, { recursive: true });
+    const tar = brotliDecompressSync(readFileSync(archive));
+    const tarPath = join(target, 'al2023.tar');
+    writeFileSync(tarPath, tar);
+    const extracted = spawnSync('tar', ['-xf', tarPath, '-C', target], { encoding: 'utf8' });
+    if (extracted.status !== 0) return null;
+    return existsSync(libNSpr) ? libDir : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Resolves the Chromium binary, or explains why it cannot run. */
 export async function resolveExecutable() {
   const path = await chromium.executablePath();
@@ -92,7 +128,15 @@ export async function resolveExecutable() {
     return { ok: false, path, reason: `Chromium binary not found at ${path}` };
   }
 
-  const probe = spawnSync(path, ['--version'], { encoding: 'utf8' });
+  const bundledLibs = ensureNssLibraries();
+  if (bundledLibs && !process.env.LD_LIBRARY_PATH?.includes(bundledLibs)) {
+    process.env.LD_LIBRARY_PATH = [bundledLibs, process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
+  }
+
+  const probe = spawnSync(path, ['--version'], {
+    encoding: 'utf8',
+    env: process.env,
+  });
   if (probe.status !== 0) {
     const missing = spawnSync('ldd', [path], { encoding: 'utf8' })
       .stdout.split('\n')
@@ -104,7 +148,7 @@ export async function resolveExecutable() {
       path,
       reason:
         missing.length > 0
-          ? `Missing shared libraries: ${missing.join(', ')}. Install them with apt-get (see AGENTS.md).`
+          ? `Missing shared libraries: ${missing.join(', ')}. The bundle normally ships them in bin/al2023.tar.br — see AGENTS.md.`
           : `Binary failed to start: ${probe.stderr || probe.stdout}`,
     };
   }
@@ -148,6 +192,14 @@ export async function runPage(page, args) {
 
   if (args.waitFor) {
     await page.waitForSelector(args.waitFor, { timeout: args.timeout });
+  }
+
+  if (args.waitUntilBaked) {
+    // The loading bar is removed once RenderQueue drains every queued bake.
+    await page.waitForFunction(() => !document.getElementById('loadingBarHolder'), null, {
+      timeout: args.timeout,
+      polling: 250,
+    });
   }
 
   if (args.eval) {

@@ -1,14 +1,18 @@
-// @ts-nocheck
 import * as THREE from 'three';
+
+import type { Rng } from '../core/Rng';
 import AbstractCanvasTexture from './AbstractCanvasTexture';
 
 export default class SunTexture extends AbstractCanvasTexture {
-  constructor() {
-    super('sunCanvas', 1024, '200px');
+  baseColor = new THREE.Color(0xffffff);
+  colorAngle = 0;
+  baseHue = 0;
+
+  constructor(rng: Rng) {
+    super(rng, 'sunCanvas', 1024, '200px');
   }
 
-  // Implement
-  generateTexture(props) {
+  generateTexture(_props: Record<string, unknown> = {}): void {
     const h = this.randRange(0.0, 1.0);
     const s = this.randRange(0.0, 0.5);
     const l = this.randRange(0.2, 0.5);
@@ -21,7 +25,7 @@ export default class SunTexture extends AbstractCanvasTexture {
     this.drawBeams();
     this.drawHalo();
 
-    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.refreshTexture();
   }
 
   drawBaseGradient() {

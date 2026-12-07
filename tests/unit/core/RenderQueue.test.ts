@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import RenderQueue from '@/utils/RenderQueue';
+import RenderQueue from '@/core/RenderQueue';
 
 describe('RenderQueue', () => {
   let queue: RenderQueue;
@@ -20,15 +20,21 @@ describe('RenderQueue', () => {
     });
   });
 
-  it('does not drain actions until a frame has started', () => {
+  it('drains actions on the first frame and pauses after start()', () => {
     const action = vi.fn();
     queue.addAction(action);
 
-    queue.update();
-    expect(action).not.toHaveBeenCalled();
-
+    // A fresh queue is already mid-frame, so the first update drains.
     queue.update();
     expect(action).toHaveBeenCalledTimes(1);
+
+    const afterStart = vi.fn();
+    queue.addAction(afterStart);
+    queue.start();
+    queue.update();
+    expect(afterStart).not.toHaveBeenCalled();
+    queue.update();
+    expect(afterStart).toHaveBeenCalledTimes(1);
   });
 
   it('runs one action per frame, in FIFO order', () => {

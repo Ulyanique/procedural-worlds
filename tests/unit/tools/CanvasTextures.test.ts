@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import BiomeTexture from '@/tools/BiomeTexture';
 import NebulaTexture from '@/tools/NebulaTexture';
 import SunTexture from '@/tools/SunTexture';
-import { installAppGlobals } from '../../helpers/globals';
+import { Rng } from '@/core/Rng';
 import type { CanvasTextureInternals } from '../../helpers/types';
 
 type Rgba = [number, number, number, number];
@@ -38,19 +38,21 @@ function meanLuminance(canvas: HTMLCanvasElement, step = 37): number {
 }
 
 describe('canvas texture generators', () => {
+  let rng: Rng;
+
   beforeEach(() => {
-    installAppGlobals({ seed: 'texture-seed' });
+    rng = new Rng('texture-seed');
   });
 
   it('BiomeTexture paints into a 512px canvas that is hidden by default', () => {
-    const texture = new BiomeTexture() as unknown as CanvasTextureInternals;
+    const texture = new BiomeTexture(rng) as unknown as CanvasTextureInternals;
     expect(texture.width).toBe(512);
     expect(texture.height).toBe(512);
     expect(texture.canvas.style.display).toBe('none');
   });
 
   it('BiomeTexture produces an opaque, non-empty map', () => {
-    const texture = new BiomeTexture() as unknown as CanvasTextureInternals;
+    const texture = new BiomeTexture(rng) as unknown as CanvasTextureInternals;
     texture.generateTexture({ waterLevel: 0.25 });
 
     const [r, g, b, a] = pixelAt(texture.canvas, 256, 100);
@@ -60,7 +62,7 @@ describe('canvas texture generators', () => {
   });
 
   it('BiomeTexture draws darker water towards the bottom of the map', () => {
-    const texture = new BiomeTexture() as unknown as CanvasTextureInternals;
+    const texture = new BiomeTexture(rng) as unknown as CanvasTextureInternals;
     texture.generateTexture({ waterLevel: 0.3 });
 
     // Water occupies the bottom waterLevel fraction; sample well inside it.
@@ -77,45 +79,45 @@ describe('canvas texture generators', () => {
   });
 
   it('BiomeTexture is reproducible for a given seed', () => {
-    const first = new BiomeTexture() as unknown as CanvasTextureInternals;
+    const first = new BiomeTexture(rng) as unknown as CanvasTextureInternals;
     first.generateTexture({ waterLevel: 0.3 });
     const firstFingerprint = [first.baseColor.getHexString(), meanLuminance(first.canvas)];
 
-    installAppGlobals({ seed: 'texture-seed' });
-    const second = new BiomeTexture() as unknown as CanvasTextureInternals;
+    rng = new Rng('texture-seed');
+    const second = new BiomeTexture(rng) as unknown as CanvasTextureInternals;
     second.generateTexture({ waterLevel: 0.3 });
 
     expect([second.baseColor.getHexString(), meanLuminance(second.canvas)]).toEqual(firstFingerprint);
   });
 
   it('BiomeTexture varies between seeds', () => {
-    const first = new BiomeTexture() as unknown as CanvasTextureInternals;
+    const first = new BiomeTexture(rng) as unknown as CanvasTextureInternals;
     first.generateTexture({ waterLevel: 0.3 });
 
-    installAppGlobals({ seed: 'another-seed' });
-    const second = new BiomeTexture() as unknown as CanvasTextureInternals;
+    rng = new Rng('another-seed');
+    const second = new BiomeTexture(rng) as unknown as CanvasTextureInternals;
     second.generateTexture({ waterLevel: 0.3 });
 
     expect(second.baseColor.getHexString()).not.toBe(first.baseColor.getHexString());
   });
 
   it('emits CanvasTextures that Three.js can bind', () => {
-    const biome = new BiomeTexture() as unknown as CanvasTextureInternals;
+    const biome = new BiomeTexture(rng) as unknown as CanvasTextureInternals;
     biome.generateTexture({ waterLevel: 0.3 });
     expect(biome.texture).toBeInstanceOf(THREE.CanvasTexture);
     expect(biome.texture.image).toBe(biome.canvas);
 
-    const sun = new SunTexture() as unknown as CanvasTextureInternals;
+    const sun = new SunTexture(rng) as unknown as CanvasTextureInternals;
     sun.generateTexture({});
     expect(sun.texture).toBeInstanceOf(THREE.CanvasTexture);
 
-    const nebula = new NebulaTexture() as unknown as CanvasTextureInternals;
+    const nebula = new NebulaTexture(rng) as unknown as CanvasTextureInternals;
     nebula.generateTexture({});
     expect(nebula.texture).toBeInstanceOf(THREE.CanvasTexture);
   });
 
   it('SunTexture paints a central disc brighter than its rim', () => {
-    const sun = new SunTexture() as unknown as CanvasTextureInternals;
+    const sun = new SunTexture(rng) as unknown as CanvasTextureInternals;
     sun.generateTexture({});
 
     const centre = pixelAt(sun.canvas, sun.width / 2, sun.height / 2);
@@ -126,7 +128,7 @@ describe('canvas texture generators', () => {
   });
 
   it('NebulaTexture fills its canvas with opaque colour', () => {
-    const nebula = new NebulaTexture() as unknown as CanvasTextureInternals;
+    const nebula = new NebulaTexture(rng) as unknown as CanvasTextureInternals;
     nebula.generateTexture({});
 
     const [r, g, b, a] = pixelAt(nebula.canvas, 100, 100);
@@ -135,7 +137,7 @@ describe('canvas texture generators', () => {
   });
 
   it('toggles canvas visibility', () => {
-    const texture = new BiomeTexture() as unknown as CanvasTextureInternals;
+    const texture = new BiomeTexture(rng) as unknown as CanvasTextureInternals;
     texture.visibleCanvas(true);
     expect(texture.canvas.style.display).toBe('block');
     texture.visibleCanvas(false);
@@ -143,7 +145,7 @@ describe('canvas texture generators', () => {
   });
 
   it('randRange stays inside its bounds', () => {
-    const texture = new BiomeTexture() as unknown as CanvasTextureInternals;
+    const texture = new BiomeTexture(rng) as unknown as CanvasTextureInternals;
     for (let i = 0; i < 500; i += 1) {
       const value = texture.randRange(-3, 7);
       expect(value).toBeGreaterThanOrEqual(-3);

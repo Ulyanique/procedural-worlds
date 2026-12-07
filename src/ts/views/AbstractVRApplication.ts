@@ -4,7 +4,7 @@ import 'three/examples/js/controls/VRControls';
 import 'three/examples/js/effects/VREffect';
 import 'webvr-polyfill';
 import * as webvrui from 'webvr-ui';
-import RenderQueue from '../utils/RenderQueue';
+import RenderQueue from '../core/RenderQueue';
 
 export default class AbstractVRApplication {
   constructor(opts = {}) {

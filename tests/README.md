@@ -8,22 +8,26 @@ npm run test:coverage   # with v8 coverage + thresholds
 
 ## What is covered today
 
-| Area | File | Notes |
-| --- | --- | --- |
-| Render queue scheduling | `unit/utils/RenderQueue.test.ts` | one action per frame, callback chaining, progress bar |
-| Canvas textures | `unit/tools/CanvasTextures.test.ts` | real 2D canvas via `@napi-rs/canvas`, pixel readback, seed reproducibility |
-| Cube-face env maps | `unit/tools/EnvMaps.test.ts` | shared base-class contract, per-face uniforms, render-target lifecycle |
-| Shaders | `unit/shaders/Shaders.test.ts` | every `.frag`/`.vert`/`.glsl` compiles through glslify and has a `main` |
-| Planet | `unit/scene/Planet.test.ts` | randomised ranges, seeded determinism, material wiring, resolution → normal scale |
-| Scene shells | `unit/scene/SceneObjects.test.ts` | atmosphere/ring/glow/nebula/stars/sun contracts; contains an `it.fails` for a known determinism defect |
-| URL + seed state | `unit/app/urlState.test.ts` | query-string round-tripping and the seed-word generator |
+| Area                    | File                                | Notes                                                                                                           |
+| ----------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Seeded RNG              | `unit/core/Rng.test.ts`             | reproducibility per seed, `range`/`int`/`chance`/`pick`/`shuffle` bounds, `fork()` independence from call order |
+| World generation        | `unit/core/WorldGenerator.test.ts`  | `generate(seed)` shape and ranges, determinism, water-colour helpers                                            |
+| Render queue scheduling | `unit/core/RenderQueue.test.ts`     | one action per frame, callback chaining, progress bar                                                           |
+| URL + seed state        | `unit/app/urlState.test.ts`         | query-string round-tripping, `pushState` behaviour, seed-word generator                                         |
+| Canvas textures         | `unit/tools/CanvasTextures.test.ts` | real 2D canvas via `@napi-rs/canvas`, pixel readback, seed reproducibility                                      |
+| Cube-face env maps      | `unit/tools/EnvMaps.test.ts`        | shared base-class contract, per-face uniforms, render-target lifecycle                                          |
+| Shaders                 | `unit/shaders/Shaders.test.ts`      | every `.frag`/`.vert`/`.glsl` compiles through glslify and has a `main`                                         |
+| Planet                  | `unit/scene/Planet.test.ts`         | randomised ranges, seeded determinism, material wiring, resolution → normal scale, GUI folder contract          |
+| Scene shells            | `unit/scene/SceneObjects.test.ts`   | atmosphere/ring/glow/nebula/stars/sun contracts                                                                 |
 
 ## Conventions
 
 - Prefer behaviour over implementation: assert on what the renderer does
   (uniforms, materials, pixel colours), not on private call order.
-- Use `installAppGlobals()` from `tests/helpers/globals.ts` for anything that
-  still reads `window.rng`, `window.renderQueue`, etc.
+- Use `createSceneFixture(seed)` from `tests/helpers/scene.ts` for scene
+  objects; it wires a real `Rng`/`WorldGenerator`, camera, light and a renderer
+  stub without touching `window`. `installAppGlobals()` in
+  `tests/helpers/globals.ts` is only for the dead legacy classes.
 - Use `flushRenderQueue()` / `globals.flush()` to drain queued GPU work
   synchronously instead of waiting for animation frames.
 - Known-broken behaviour gets `it.fails(...)` with a comment and a ticket in the
@@ -31,6 +35,14 @@ npm run test:coverage   # with v8 coverage + thresholds
 
 ## Coverage policy
 
-Thresholds in `vitest.config.ts` are a floor and only move up. The refactor
-raises them in steps: after the `core/` extraction, after the scene split, and
-once the globals are gone. Update this file whenever a threshold changes.
+Thresholds in `vitest.config.ts` are a floor and only move up. Current floor
+after the decomposition PR: **statements 80 / branches 70 / functions 65 /
+lines 81** (actual: 90.6 / 79.7 / 73.6 / 91.4). The next step ratchets to the
+actual numbers once the remaining scene contracts are covered.
+
+Files listed in the dead-code inventory in `AGENTS.md` are excluded from
+coverage: they are not part of the bundle, and counting them only masks the
+coverage of live modules. Adding a test that exercises one of them is still
+allowed — it just does not move the number.
+
+Update this file whenever a threshold changes.

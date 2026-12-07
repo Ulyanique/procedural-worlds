@@ -16,7 +16,7 @@ A WebGL-based procedural planet generator built with Three.js. Every world is un
 - **VR support** — WebVR-compatible via `mainVR.ts` and `webvr-polyfill`
 - **Live controls** — lil-GUI panel for resolution, water level, displacement, noise, atmosphere, cloud parameters, and more
 
-See [DESIGN.md](DESIGN.md) for architecture and technical details.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for architecture and technical details.
 
 ---
 
@@ -27,6 +27,9 @@ npm install
 npm start        # dev server at localhost:8080
 npm run build    # production bundle → dist/
 npm run deploy   # build + push to GitHub Pages
+
+npm run check    # lint + typecheck + tests + build (same gate as CI)
+npm run test:coverage
 ```
 
 Press **Space** or click **New** to generate a random world. Type a seed in the GUI or share the URL.

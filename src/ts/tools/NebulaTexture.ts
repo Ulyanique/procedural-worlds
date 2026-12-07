@@ -1,14 +1,18 @@
-// @ts-nocheck
 import * as THREE from 'three';
+
+import type { Rng } from '../core/Rng';
 import AbstractCanvasTexture from './AbstractCanvasTexture';
 
 export default class NebulaTexture extends AbstractCanvasTexture {
-  constructor() {
-    super('nebulaeCanvas', 512, '200px');
+  baseColor = new THREE.Color(0xffffff);
+  colorAngle = 0;
+  baseHue = 0;
+
+  constructor(rng: Rng) {
+    super(rng, 'nebulaeCanvas', 512, '200px');
   }
 
-  // Implement
-  generateTexture(props) {
+  generateTexture(_props: Record<string, unknown> = {}): void {
     const h = this.randRange(0.0, 1.0);
     const s = this.randRange(0.2, 0.8);
     const l = this.randRange(0.2, 0.6);
@@ -18,7 +22,7 @@ export default class NebulaTexture extends AbstractCanvasTexture {
     this.fillBaseColor();
     this.drawShapes();
 
-    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.refreshTexture();
   }
 
   visibleCanvas(value) {
@@ -60,7 +64,7 @@ export default class NebulaTexture extends AbstractCanvasTexture {
     this.ctx.fillRect(0, 0, this.width, this.height);
   }
 
-  randomColor() {
+  randomColor(): { r: number; g: number; b: number } {
     const newColor = this.baseColor.clone();
 
     let hOffset = 0.0;

@@ -1,33 +1,34 @@
-// @ts-nocheck
-global.THREE = require('three');
-
 import '../scss/index.scss';
-import WEBGL from './utils/WebGL';
-//import Main from './main/mainVR'
-//import Main from './main/mainWagner'
 import Main from './main/main';
+import WEBGL from './utils/WebGL';
 
-// wrap everything inside a function scope and invoke it (IIFE, a.k.a. SEAF)
-// Immediately-Invoked Function Expression or Self-Executing Anonymous Functions
-(() => {
-  window.addEventListener('load', () => {
-    const opts = {
-      container: document.getElementById('canvas-container'),
-    };
-    if (opts.container === null) {
-      const div = document.createElement('div');
-      div.setAttribute('class', 'container');
-      div.setAttribute('id', 'canvas-container');
-      document.body.appendChild(div);
-      opts.container = div;
-    }
+/**
+ * Boots the renderer once the DOM is ready.
+ *
+ * WebGL is probed first so unsupported browsers get a readable message instead
+ * of an exception from `WebGLRenderer`.
+ */
+function boot(): void {
+  let container = document.getElementById('canvas-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.className = 'container';
+    container.id = 'canvas-container';
+    document.body.appendChild(container);
+  }
 
-    if (WEBGL.isWebGLAvailable()) {
-      const app = new Main(opts);
-      app.init();
-      app.animate();
-    } else {
-      opts.container.appendChild(WEBGL.getWebGLErrorMessage());
-    }
-  });
-})();
+  if (!WEBGL.isWebGLAvailable()) {
+    container.appendChild(WEBGL.getWebGLErrorMessage());
+    return;
+  }
+
+  const app = new Main({ container });
+  app.init();
+  app.animate();
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', boot, { once: true });
+} else {
+  boot();
+}

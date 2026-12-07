@@ -1,133 +1,82 @@
 /**
- * `Main` currently carries the URL/seed plumbing as instance methods.
- * These tests document the behaviour that PR 2 extracts into `core/`.
+ * `Main` orchestrates; the URL contract itself lives in `core/UrlState` and is
+ * tested directly (no WebGL application needed).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-// jsdom has no WebGL; Main's only construction-time GPU need is the renderer.
-vi.mock('three', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('three')>();
-  class WebGLRendererStub {
-    readonly domElement = document.createElement('canvas');
-    autoClearColor = true;
-    sortObjects = true;
-    toneMapping = 0;
-    toneMappingExposure = 1;
-    capabilities = { isWebGL2: true, getMaxAnisotropy: () => 1, maxTextureSize: 4096 };
-    shadowMap = { enabled: false };
-    setPixelRatio() {}
-    getPixelRatio() {
-      return 1;
-    }
-    setSize() {}
-    getSize(target = { x: 0, y: 0 }) {
-      target.x = 800;
-      target.y = 600;
-      return target;
-    }
-    getDrawingBufferSize(target = { x: 0, y: 0 }) {
-      target.x = 800;
-      target.y = 600;
-      return target;
-    }
-    setClearColor() {}
-    setRenderTarget() {}
-    render() {}
-    clear() {}
-  }
-  return { ...actual, WebGLRenderer: WebGLRendererStub };
+import { normaliseSeed } from '@/core/Seed';
+import { getParameterByName, seedUrl, updateQueryString } from '@/core/UrlState';
+
+describe('getParameterByName', () => {
+  it('reads a seed from the query string', () => {
+    expect(getParameterByName('seed', 'https://example.com/?seed=Hello%20World')).toBe('Hello World');
+  });
+
+  it('returns an empty string for a present but empty seed', () => {
+    expect(getParameterByName('seed', 'https://example.com/?seed=')).toBe('');
+  });
+
+  it('returns null when the parameter is absent', () => {
+    expect(getParameterByName('seed', 'https://example.com/')).toBeNull();
+  });
+
+  it('handles "+" as a space', () => {
+    expect(getParameterByName('seed', 'https://example.com/?seed=Ab+cd')).toBe('Ab cd');
+  });
+
+  it('reads a seed followed by a fragment', () => {
+    expect(getParameterByName('seed', 'https://example.com/?seed=Abc#top')).toBe('Abc');
+  });
+
+  it('ignores a longer parameter that merely starts with the query', () => {
+    expect(getParameterByName('seed', 'https://example.com/?seedling=1&seed=Abc')).toBe('Abc');
+  });
 });
 
-import Main from '@/main/main';
-import { installAppGlobals } from '../../helpers/globals';
-import type { MainInternals } from '../../helpers/types';
-
-describe('Main URL state', () => {
-  let main: MainInternals;
-
-  beforeEach(() => {
-    installAppGlobals({ seed: 'url-seed' });
-    (window as unknown as { gui: unknown }).gui = {
-      addFolder: () => ({
-        add: () => ({ onChange: () => {}, listen: () => {}, step: () => ({}), name: () => ({}) }),
-        addColor: () => ({ onChange: () => {} }),
-      }),
-      add: () => ({}),
-      domElement: document.createElement('div'),
-      open: () => {},
-    };
-    main = new Main() as unknown as MainInternals;
+describe('updateQueryString', () => {
+  it('replaces an existing value', () => {
+    expect(updateQueryString('seed', 'New', 'https://example.com/?seed=Old')).toBe(
+      'https://example.com/?seed=New'
+    );
   });
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
+  it('appends to an existing query string', () => {
+    expect(updateQueryString('seed', 'New', 'https://example.com/?a=1')).toBe(
+      'https://example.com/?a=1&seed=New'
+    );
   });
 
-  describe('getParameterByName', () => {
-    it('reads a seed from the query string', () => {
-      expect(main.getParameterByName('seed', 'https://example.com/?seed=Hello%20World')).toBe('Hello World');
-    });
-
-    it('returns an empty string for a present but empty seed', () => {
-      expect(main.getParameterByName('seed', 'https://example.com/?seed=')).toBe('');
-    });
-
-    it('returns null when the parameter is absent', () => {
-      expect(main.getParameterByName('seed', 'https://example.com/')).toBeNull();
-    });
-
-    it('handles "+" as a space', () => {
-      expect(main.getParameterByName('seed', 'https://example.com/?seed=Ab+cd')).toBe('Ab cd');
-    });
-
-    it('reads a seed followed by a fragment', () => {
-      expect(main.getParameterByName('seed', 'https://example.com/?seed=Abc#top')).toBe('Abc');
-    });
+  it('creates the query string when missing', () => {
+    expect(updateQueryString('seed', 'New', 'https://example.com/')).toBe('https://example.com/?seed=New');
   });
 
-  describe('updateQueryString', () => {
-    it('replaces an existing value', () => {
-      expect(main.updateQueryString('seed', 'New', 'https://example.com/?seed=Old')).toBe(
-        'https://example.com/?seed=New'
-      );
-    });
-
-    it('appends to an existing query string', () => {
-      expect(main.updateQueryString('seed', 'New', 'https://example.com/?a=1')).toBe(
-        'https://example.com/?a=1&seed=New'
-      );
-    });
-
-    it('creates the query string when missing', () => {
-      expect(main.updateQueryString('seed', 'New', 'https://example.com/')).toBe(
-        'https://example.com/?seed=New'
-      );
-    });
-
-    it('removes the parameter when the value is null', () => {
-      expect(main.updateQueryString('seed', null, 'https://example.com/?a=1&seed=Old')).toBe(
-        'https://example.com/?a=1'
-      );
-    });
-
-    it('preserves the fragment', () => {
-      expect(main.updateQueryString('seed', 'New', 'https://example.com/?seed=Old#frag')).toBe(
-        'https://example.com/?seed=New#frag'
-      );
-    });
+  it('removes the parameter when the value is null', () => {
+    expect(updateQueryString('seed', null, 'https://example.com/?a=1&seed=Old')).toBe(
+      'https://example.com/?a=1'
+    );
   });
 
-  describe('generateNewSeed', () => {
-    it('produces 1-3 capitalised words', () => {
-      for (let i = 0; i < 200; i += 1) {
-        const seed = main.generateNewSeed();
-        const words = seed.split(' ');
-        expect(words.length).toBeGreaterThanOrEqual(1);
-        expect(words.length).toBeLessThanOrEqual(3);
-        for (const word of words) {
-          expect(word).toMatch(/^[A-Z][a-z]+$/);
-        }
-      }
-    });
+  it('preserves the fragment', () => {
+    expect(updateQueryString('seed', 'New', 'https://example.com/?seed=Old#frag')).toBe(
+      'https://example.com/?seed=New#frag'
+    );
+  });
+
+  it('leaves the URL untouched when removing an absent key', () => {
+    expect(updateQueryString('seed', null, 'https://example.com/?a=1')).toBe('https://example.com/?a=1');
+  });
+});
+
+describe('seedUrl', () => {
+  it('round-trips a seed with spaces', () => {
+    const url = seedUrl('Ezrohzo Esogam', 'https://example.com/');
+    expect(getParameterByName('seed', url)).toBe('Ezrohzo Esogam');
+  });
+});
+
+describe('normaliseSeed', () => {
+  it('trims and tolerates null', () => {
+    expect(normaliseSeed('  abc ')).toBe('abc');
+    expect(normaliseSeed(null)).toBe('');
   });
 });

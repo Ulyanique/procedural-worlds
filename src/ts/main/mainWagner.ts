@@ -23,15 +23,15 @@ export default class Main extends AbstractApplication {
     };
 
     const light = new THREE.PointLight(0xffffff, 1);
-    light.position.copy(this._camera.position);
-    this._scene.add(light);
+    light.position.copy(this.camera.position);
+    this.scene.add(light);
 
     this.material = new THREE.MeshPhongMaterial({ color: 0x3a9ceb });
     let c;
     for (let i = 0; i < 500; ++i) {
       c = this.addCube();
       this.cubes.push(c);
-      this._scene.add(c);
+      this.scene.add(c);
     }
 
     this.initPostprocessing();
@@ -49,9 +49,9 @@ export default class Main extends AbstractApplication {
   }
 
   initPostprocessing() {
-    this._renderer.autoClearColor = true;
-    this.composer = new EffectComposer(this._renderer);
-    const renderPass = new RenderPass(this._scene, this._camera);
+    this.renderer.autoClearColor = true;
+    this.composer = new EffectComposer(this.renderer);
+    const renderPass = new RenderPass(this.scene, this.camera);
     this.fxaaPass = new ShaderPass(FXAAShader);
     this.bloomPass = new UnrealBloomPass(undefined, 1.5, 0.4, 0.85);
     this.composer.addPass(renderPass);
@@ -82,7 +82,7 @@ export default class Main extends AbstractApplication {
       this.bloomPass.enabled = this.params.useBloom;
       this.composer.render();
     } else {
-      this._renderer.render(this._scene, this._camera);
+      this.renderer.render(this.scene, this.camera);
     }
   }
 }

@@ -22,15 +22,21 @@ describe('AbstractEnvMap contract', () => {
     globals = installAppGlobals();
   });
 
+  const create = (Ctor: new (renderer: never, queue: never) => unknown) =>
+    new (Ctor as unknown as new (r: unknown, q: unknown) => unknown)(
+      globals.renderer,
+      globals.renderQueue
+    ) as unknown as EnvMapInternals;
+
   it.each([
-    ['NoiseEnvMap', () => new NoiseEnvMap()],
-    ['CloudEnvMap', () => new CloudEnvMap()],
-    ['NebulaEnvMap', () => new NebulaEnvMap()],
-    ['NormalEnvMap', () => new NormalEnvMap()],
-    ['RoughnessEnvMap', () => new RoughnessEnvMap()],
-    ['TextureEnvMap', () => new TextureEnvMap()],
-  ])('%s owns six cube faces', (_name, create) => {
-    const envMap = create() as unknown as EnvMapInternals;
+    ['NoiseEnvMap', NoiseEnvMap],
+    ['CloudEnvMap', CloudEnvMap],
+    ['NebulaEnvMap', NebulaEnvMap],
+    ['NormalEnvMap', NormalEnvMap],
+    ['RoughnessEnvMap', RoughnessEnvMap],
+    ['TextureEnvMap', TextureEnvMap],
+  ])('%s owns six cube faces', (_name, Ctor) => {
+    const envMap = create(Ctor as never);
 
     expect(envMap.materials).toHaveLength(6);
     expect(envMap.textures).toHaveLength(6);
@@ -49,7 +55,7 @@ describe('AbstractEnvMap contract', () => {
   });
 
   it('queues one render action per face and resizes render targets', () => {
-    const envMap = new NoiseEnvMap() as unknown as EnvMapInternals;
+    const envMap = create(NoiseEnvMap);
     const setRenderTarget = vi.spyOn(globals.renderer, 'setRenderTarget');
 
     envMap.render({ seed: 1, resolution: 32, res1: 1, res2: 1, resMix: 1, mixScale: 1, ridgesType: 0 });
@@ -66,7 +72,7 @@ describe('AbstractEnvMap contract', () => {
   });
 
   it('does not leak plane geometries between renders', () => {
-    const envMap = new NoiseEnvMap() as unknown as EnvMapInternals;
+    const envMap = create(NoiseEnvMap);
     const props = { seed: 1, resolution: 16, res1: 1, res2: 1, resMix: 1, mixScale: 1, ridgesType: 0 };
 
     envMap.render(props);
@@ -82,7 +88,7 @@ describe('AbstractEnvMap contract', () => {
   });
 
   it('forwards noise uniforms to every face material', () => {
-    const envMap = new NoiseEnvMap() as unknown as EnvMapInternals;
+    const envMap = create(NoiseEnvMap);
     envMap.updateMaterials({
       seed: 5,
       resolution: 64,
@@ -104,7 +110,7 @@ describe('AbstractEnvMap contract', () => {
   });
 
   it('NormalEnvMap binds per-face height and colour maps', () => {
-    const envMap = new NormalEnvMap() as unknown as EnvMapInternals;
+    const envMap = create(NormalEnvMap);
     const heightMaps = Array.from({ length: 6 }, () => new THREE.Texture());
     const textureMaps = Array.from({ length: 6 }, () => new THREE.Texture());
 
@@ -118,7 +124,7 @@ describe('AbstractEnvMap contract', () => {
   });
 
   it('TextureEnvMap binds the shared biome map and the water palette', () => {
-    const envMap = new TextureEnvMap() as unknown as EnvMapInternals;
+    const envMap = create(TextureEnvMap);
     const biomeMap = new THREE.Texture();
     const waterColor = new THREE.Color(0.1, 0.2, 0.3);
 
@@ -138,7 +144,7 @@ describe('AbstractEnvMap contract', () => {
   });
 
   it('NebulaEnvMap binds the nebula colour map', () => {
-    const envMap = new NebulaEnvMap() as unknown as EnvMapInternals;
+    const envMap = create(NebulaEnvMap);
     const nebulaMap = new THREE.Texture();
     envMap.updateMaterials({ seed: 1, resolution: 32, res1: 1, res2: 1, resMix: 1, mixScale: 1, nebulaMap });
 

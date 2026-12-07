@@ -1,0 +1,72 @@
+# Refactor notes: what changed and what is bit-identical
+
+Companion to PR 2 (decomposition). Everything below was checked on a real
+headless Chromium build (see `AGENTS.md` → _Visual checks with headless
+Chromium_), not only in unit tests.
+
+## Why the refactor touches randomness at all
+
+Before: one global `window.rng` stream was read by every subsystem in whatever
+order the constructors and `render()` calls happened to run, plus `Math.random()`
+in `Stars`, `Sun` and `generateNewSeed()`. Consequences:
+
+- adding one draw anywhere silently reshuffles the whole world;
+- the star field and the lens flare were **not** reproducible from `?seed=`;
+- two runs of the same seed in the same browser tab gave different stars.
+
+After: `core/WorldGenerator` rolls **all** decisions for a world once, and each
+subsystem gets its own stream via `Rng.fork('clouds' | 'sun' | 'biome' | …)`.
+`fork()` is derived from the seed key, not from the parent's cursor, so the
+draws of one subsystem cannot shift another. `Math.random()` is gone from the
+live code path.
+
+## Verified identical
+
+| Property                                                                    | How it was checked                                                    |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Sphere construction (`BoxGeometry` → normalised sphere)                     | `scene/sphereGeometry.ts`, same segments/radius as before             |
+| Shell radii (clouds 1060 @1.06, atmosphere 1120, ring 1050, glow 1050)      | `config/appearance.ts`, asserted in `Planet.test.ts`                  |
+| GUI: every folder and control, incl. Planet / Height Noise / Moisture Noise | screenshot diff of the panel region; `Planet.test.ts` folder contract |
+| Bake pipeline order and resolution                                          | `Planet.queueBakes()`, `RenderQueue` action count per pass            |
+| Sun/nebula/star/atmosphere _ranges_                                         | unit tests pin the envelopes, not just the types                      |
+| URL contract (`?seed=`, `pushState`, `popstate`, Space, `New`)              | `unit/app/Main.test.ts`                                               |
+| Determinism of a rolled world                                               | two `WorldGenerator('seed')` instances produce identical params       |
+
+## Not identical: the `seed → world` mapping
+
+A given `?seed=…` now produces a **different planet** than before the refactor.
+Both are stable and shareable, but they are not the same world.
+
+Cause: the old code drew from one interleaved stream
+(`NebulaTexture` → `Nebula` → `SunTexture` → `Planet` → `BiomeTexture` →
+clouds → atmosphere → ring → glow → planet noise → cloud map → cube bakes),
+sometimes _inside_ the texture generators. The new code draws a compact,
+ordered parameter set up front and gives each subsystem an independent stream,
+which is exactly what makes the draws order-insensitive. There is no way to get
+both properties at once for an already-published seed.
+
+Also intended fixes that change the result:
+
+- `Stars` and `Sun` used `Math.random()` — now seeded, so their output differs
+  from any previous run (they were never reproducible to begin with).
+- `Planet` no longer calls `Math.random()` through `randRange` for the water
+  colour, so the ocean hue is a pure function of the seed.
+- `BiomeTexture`'s stream is `fork('biome')` instead of "wherever the global
+  cursor happened to be", so the same palette is drawn from a fresh stream.
+
+Old screenshots still exist for the visual comparison of _composition_ (radius,
+framing, GUI, effects), but they cannot be used as a pixel baseline for the
+same seed. Any baseline pinned from now on is stable: two consecutive captures
+of the current build differ by ~5 pixels out of 1 024 000 (antialiasing).
+
+## Options if old seeds must keep their planets
+
+1. **Accept the change** (current state). Old links keep working and keep
+   producing a stable world; only its appearance differs.
+2. **Freeze the legacy stream.** Keep the old interleaved draw order behind a
+   `legacy` flag: replay the historical calls (including the draws buried inside
+   `NebulaTexture`/`SunTexture`/`BiomeTexture`) in the same order to rebuild the
+   parameter set, then feed the new pipeline. Restores old worlds, costs one
+   compatibility module and a permanent ordering constraint.
+3. **Pin a `v2` marker.** Emit `?seed=…&v=2` from now on, treat links without
+   `v` as legacy (option 2) and drop legacy support later.

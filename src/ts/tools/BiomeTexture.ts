@@ -1,15 +1,23 @@
-// @ts-nocheck
 import * as THREE from 'three';
+
+import type { Rng } from '../core/Rng';
 import AbstractCanvasTexture from './AbstractCanvasTexture';
 
+/** Biome colour reference map: land palette + beach + ocean gradient. */
 export default class BiomeTexture extends AbstractCanvasTexture {
-  constructor() {
-    super('biomeCanvas', 512, '200px');
+  waterLevel = 0.2;
+  baseColor = new THREE.Color(0xffffff);
+  colorAngle = 0;
+  saturationRange = 0;
+  lightnessRange = 0;
+  circleSize = 0;
+
+  constructor(rng: Rng) {
+    super(rng, 'biomeCanvas', 512, '200px');
   }
 
-  // Implement
-  generateTexture(props) {
-    this.waterLevel = props.waterLevel;
+  generateTexture(props: { waterLevel?: number } = {}): void {
+    this.waterLevel = props.waterLevel ?? this.waterLevel;
 
     const h = this.randRange(0.0, 1.0);
     const s = this.randRange(0.0, 0.7);
@@ -28,7 +36,7 @@ export default class BiomeTexture extends AbstractCanvasTexture {
     this.drawBeach();
     this.drawWater();
 
-    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.refreshTexture();
   }
 
   drawCircles() {
@@ -319,7 +327,7 @@ export default class BiomeTexture extends AbstractCanvasTexture {
     this.ctx.fillRect(0, 0, this.width, this.height);
   }
 
-  randomWaterColor() {
+  randomWaterColor(): { r: number; g: number; b: number } {
     const newColor = this.baseColor.clone();
 
     let hOffset = 0.0;
@@ -351,7 +359,7 @@ export default class BiomeTexture extends AbstractCanvasTexture {
     };
   }
 
-  randomColor() {
+  randomColor(): { r: number; g: number; b: number } {
     const newColor = this.baseColor.clone();
 
     let hOffset = 0.0;

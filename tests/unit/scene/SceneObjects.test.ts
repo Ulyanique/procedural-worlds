@@ -7,7 +7,7 @@ import Glow from '@/scene/Glow';
 import Nebula from '@/scene/Nebula';
 import Stars from '@/scene/Stars';
 import Sun from '@/scene/Sun';
-import { installAppGlobals } from '../../helpers/globals';
+import { createSceneFixture, type SceneFixture } from '../../helpers/scene';
 import type {
   AtmosphereInternals,
   AtmosphereRingInternals,
@@ -17,34 +17,16 @@ import type {
   SunInternals,
 } from '../../helpers/types';
 
-function createGuiStub() {
-  const controller: () => Record<string, unknown> = () => controllerRef;
-  const controllerRef: Record<string, unknown> = {
-    onChange: controller,
-    listen: controller,
-    name: controller,
-    step: controller,
-    min: controller,
-    max: controller,
-  };
-  const folder: Record<string, unknown> = {};
-  folder.add = controller;
-  folder.addColor = controller;
-  folder.addFolder = () => folder;
-  folder.open = () => folder;
-  folder.close = () => folder;
-  return folder;
-}
-
 describe('scene shells', () => {
+  let fixture: SceneFixture;
+
   beforeEach(() => {
-    installAppGlobals({ seed: 'shell-seed' });
-    (window as unknown as { gui: unknown }).gui = createGuiStub();
+    fixture = createSceneFixture('shell-seed');
   });
 
   describe('Atmosphere', () => {
     it('randomises scattering coefficients within their tuning envelope', () => {
-      const atmosphere = new Atmosphere() as unknown as AtmosphereInternals;
+      const atmosphere = new Atmosphere(fixture.context);
 
       for (let i = 0; i < 25; i += 1) {
         atmosphere.randomize();
@@ -61,7 +43,7 @@ describe('scene shells', () => {
     });
 
     it('pushes randomised values into the shader uniforms', () => {
-      const atmosphere = new Atmosphere() as unknown as AtmosphereInternals;
+      const atmosphere = new Atmosphere(fixture.context);
       atmosphere.randomize();
       atmosphere.updateMaterial();
 
@@ -71,7 +53,7 @@ describe('scene shells', () => {
     });
 
     it('advances animation time every update', () => {
-      const atmosphere = new Atmosphere() as unknown as AtmosphereInternals;
+      const atmosphere = new Atmosphere(fixture.context);
       const start = atmosphere.time;
       atmosphere.update();
       expect(atmosphere.time).toBeCloseTo(start + atmosphere.params.speed);
@@ -79,12 +61,11 @@ describe('scene shells', () => {
     });
 
     it('is deterministically randomised per seed', () => {
-      const first = new Atmosphere() as unknown as AtmosphereInternals;
+      const first = new Atmosphere(fixture.context);
       first.randomize();
       const snapshot = { ...first.params, color: first.params.color.getHexString() };
 
-      installAppGlobals({ seed: 'shell-seed' });
-      const second = new Atmosphere() as unknown as AtmosphereInternals;
+      const second = new Atmosphere(createSceneFixture('shell-seed').context);
       second.randomize();
       expect({ ...second.params, color: second.params.color.getHexString() }).toEqual(snapshot);
     });
@@ -92,14 +73,14 @@ describe('scene shells', () => {
 
   describe('AtmosphereRing', () => {
     it('tracks camera height in its shader', () => {
-      const ring = new AtmosphereRing() as unknown as AtmosphereRingInternals;
-      window.camera.position.set(0, 0, 5000);
+      const ring = new AtmosphereRing(fixture.context);
+      fixture.camera.position.set(0, 0, 5000);
       ring.update();
       expect(ring.material.uniforms.fCameraHeight.value).toBeCloseTo(5000);
     });
 
     it('recomputes scattering uniforms from parameters', () => {
-      const ring = new AtmosphereRing() as unknown as AtmosphereRingInternals;
+      const ring = new AtmosphereRing(fixture.context);
       ring.params.Kr = 0.004;
       ring.params.ESun = 25;
       ring.updateMaterial();
@@ -114,23 +95,55 @@ describe('scene shells', () => {
 
   describe('Glow', () => {
     it('keeps the view vector in sync with the camera', () => {
-      const glow = new Glow() as unknown as GlowInternals;
-      window.camera.position.set(10, 20, 30);
+      const glow = new Glow(fixture.context);
+      fixture.camera.position.set(10, 20, 30);
       glow.update();
       expect(glow.material.uniforms.viewVector.value.toArray()).toEqual([10, 20, 30]);
     });
 
     it('uses additive back-side blending', () => {
-      const glow = new Glow() as unknown as GlowInternals;
+      const glow = new Glow(fixture.context);
       expect(glow.material.transparent).toBe(true);
       expect(glow.material.blending).toBe(THREE.AdditiveBlending);
       expect(glow.material.side).toBe(THREE.BackSide);
+    });
+
+    it('randomises glow/c/p inside their ranges and pushes them to uniforms', () => {
+      const glow = new Glow(fixture.context);
+
+      for (let i = 0; i < 20; i += 1) {
+        glow.randomize();
+        expect(glow.params.glow).toBeGreaterThanOrEqual(0.25);
+        expect(glow.params.glow).toBeLessThanOrEqual(1);
+        expect(glow.params.c).toBeGreaterThanOrEqual(0.4);
+        expect(glow.params.c).toBeLessThanOrEqual(1);
+        expect(glow.params.p).toBeGreaterThanOrEqual(0.4);
+        expect(glow.params.p).toBeLessThanOrEqual(1);
+      }
+
+      expect(glow.material.uniforms.c.value).toBeCloseTo(glow.params.c);
+      expect(glow.material.uniforms.p.value).toBeCloseTo(glow.params.p);
+      expect(glow.material.uniforms.glowColor.value).toBe(glow.params.color);
+    });
+
+    it('is deterministically randomised per seed', () => {
+      const first = new Glow(fixture.context);
+      first.randomize();
+
+      const second = new Glow(createSceneFixture('shell-seed').context);
+      second.randomize();
+
+      expect(second.material.uniforms.glowColor.value.getHexString()).toBe(
+        first.material.uniforms.glowColor.value.getHexString()
+      );
+      expect(second.params.c).toBeCloseTo(first.params.c);
+      expect(second.params.p).toBeCloseTo(first.params.p);
     });
   });
 
   describe('Nebula', () => {
     it('starts with a deterministic noise envelope', () => {
-      const nebula = new Nebula() as unknown as NebulaInternals;
+      const nebula = new Nebula(fixture.context);
       for (const key of ['res1', 'res2', 'resMix', 'mixScale'] as const) {
         expect(nebula.params[key]).toBeGreaterThanOrEqual(1);
         expect(nebula.params[key]).toBeLessThanOrEqual(3);
@@ -138,17 +151,16 @@ describe('scene shells', () => {
     });
 
     it('queues six cube-face bakes on render', () => {
-      const globals = installAppGlobals({ seed: 'shell-seed' });
-      const nebula = new Nebula() as unknown as NebulaInternals;
+      const nebula = new Nebula(fixture.context);
       nebula.render();
-      expect((globals.renderQueue as unknown as { actions: unknown[] }).actions).toHaveLength(6);
-      globals.flush();
+      expect((fixture.renderQueue as unknown as { actions: unknown[] }).actions).toHaveLength(6);
+      fixture.flush();
       expect(nebula.seed).toBeGreaterThanOrEqual(0);
       expect(nebula.seed).toBeLessThanOrEqual(1000);
     });
 
     it('rotates at the configured speed', () => {
-      const nebula = new Nebula() as unknown as NebulaInternals;
+      const nebula = new Nebula(fixture.context);
       const start = nebula.rotation.y;
       nebula.update();
       expect(nebula.rotation.y).toBeCloseTo(start + nebula.params.rotationSpeed);
@@ -157,27 +169,25 @@ describe('scene shells', () => {
 
   describe('Stars', () => {
     it('exposes one material per cube face with distinct seeds', () => {
-      const stars = new Stars() as unknown as StarsInternals;
+      const stars = new Stars(fixture.context);
       const seeds = stars.materials.map((material) => material.uniforms.seed.value);
       expect(new Set(seeds).size).toBe(6);
     });
 
     it('animates the time uniform on every material', () => {
-      const stars = new Stars() as unknown as StarsInternals;
+      const stars = new Stars(fixture.context);
       const before = stars.materials[0].uniforms.time.value;
       stars.update();
       expect(stars.materials[0].uniforms.time.value).toBeCloseTo(before + 0.005);
       expect(stars.materials[5].uniforms.time.value).toBeCloseTo(before + 0.005);
     });
 
-    // Known defect (fixed in PR 2): the star field is re-seeded with Math.random,
-    // so `?seed=` shares do not reproduce the sky.
-    it.fails('is reproducible from the seed string', () => {
-      const first = new Stars() as unknown as StarsInternals;
+    it('is reproducible from the seed string', () => {
+      const first = new Stars(createSceneFixture('shell-seed').context);
       first.render({});
       const firstSeeds = first.materials.map((material) => material.uniforms.seed.value);
 
-      const second = new Stars() as unknown as StarsInternals;
+      const second = new Stars(createSceneFixture('shell-seed').context);
       second.render({});
       const secondSeeds = second.materials.map((material) => material.uniforms.seed.value);
 
@@ -187,7 +197,7 @@ describe('scene shells', () => {
 
   describe('Sun', () => {
     it('replaces the lens flare on every render', () => {
-      const sun = new Sun() as unknown as SunInternals;
+      const sun = new Sun(fixture.context);
       sun.render();
       const firstFlare = sun.lensFlare;
       expect(sun.children).toContain(firstFlare);
@@ -198,7 +208,7 @@ describe('scene shells', () => {
     });
 
     it('generates the sun texture used by the flare', () => {
-      const sun = new Sun() as unknown as SunInternals;
+      const sun = new Sun(fixture.context);
       sun.render();
       expect(sun.sunTexture.texture).toBeInstanceOf(THREE.CanvasTexture);
       expect(sun.params.sunSize).toBeGreaterThanOrEqual(700);

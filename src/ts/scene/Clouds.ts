@@ -1,31 +1,56 @@
-// @ts-nocheck
 import * as THREE from 'three';
-import CloudEnvMap from '../tools/CloudEnvMap';
-import ColorGUIHelper from '../utils/ColorGUIHelper';
 
+import { CLOUD_DEFAULTS, CLOUD_RADIUS } from '../config/appearance';
+import type { Rng } from '../core/Rng';
+import type RenderQueue from '../core/RenderQueue';
+import type { BakeTarget } from '../core/host/CanvasSurface';
+import { createSphereGeometry } from './sphereGeometry';
+import type { Controller, Folder } from '../ui/gui';
+import CloudEnvMap from '../tools/CloudEnvMap';
+
+export interface CloudsContext {
+  renderer: BakeTarget;
+  renderQueue: RenderQueue;
+  rng: Rng;
+  gui?: { addFolder(name: string): Folder };
+}
+
+export interface CloudsRenderProps {
+  waterLevel?: number;
+}
+
+const CUBE_FACES = 6;
+const GEOMETRY_SEGMENTS = 64;
+
+/** Volumetric-looking cloud shell rendered on a slightly larger sphere. */
 export default class Clouds extends THREE.Object3D {
-  constructor(radius = 1060.0) {
+  radius: number;
+  resolution = 1024;
+  seed = 0;
+
+  readonly params = {
+    ...CLOUD_DEFAULTS,
+    color: new THREE.Color(CLOUD_DEFAULTS.color),
+  };
+
+  readonly cloudMap: CloudEnvMap;
+  readonly cloudMaps: THREE.Texture[];
+  readonly materials: THREE.MeshStandardMaterial[] = [];
+  readonly geometry: THREE.BufferGeometry;
+  readonly sphere: THREE.Mesh;
+
+  private readonly rng: Rng;
+
+  constructor(ctx: CloudsContext, radius = CLOUD_RADIUS) {
     super();
 
+    this.rng = ctx.rng.fork('clouds');
     this.radius = radius;
-    this.resolution = 1024;
 
-    this.params = {
-      visible: true,
-      rotate: true,
-      rotationSpeed: 0.0009,
-      color: new THREE.Color(0xffffff),
-      opacity: 1.0,
-      roughness: 0.9,
-      metalness: 0.0,
-      bumpScale: 1.0,
-    };
-
-    this.cloudMap = new CloudEnvMap();
+    this.cloudMap = new CloudEnvMap(ctx.renderer, ctx.renderQueue);
     this.cloudMaps = this.cloudMap.maps;
 
-    this.materials = [];
-    for (let i = 0; i < 6; ++i) {
+    for (let i = 0; i < CUBE_FACES; i += 1) {
       this.materials.push(
         new THREE.MeshStandardMaterial({
           color: this.params.color,
@@ -39,83 +64,62 @@ export default class Clouds extends THREE.Object3D {
       );
     }
 
-    this.geometry = new THREE.BoxGeometry(1, 1, 1, 64, 64, 64);
-    const pos = this.geometry.attributes.position.array;
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.length; i += 3) {
-      v.set(pos[i], pos[i + 1], pos[i + 2])
-        .normalize()
-        .multiplyScalar(this.radius);
-      pos[i] = v.x;
-      pos[i + 1] = v.y;
-      pos[i + 2] = v.z;
-    }
-    this.geometry.attributes.position.needsUpdate = true;
-    this.computeGeometry(this.geometry);
+    this.geometry = createSphereGeometry(this.radius, GEOMETRY_SEGMENTS);
     this.sphere = new THREE.Mesh(this.geometry, this.materials);
     this.add(this.sphere);
 
-    this.createControls();
+    this.createControls(ctx);
   }
 
-  createControls() {
-    const cloudsFolder = window.gui.addFolder('Clouds');
+  private createControls(ctx: CloudsContext): void {
+    const folder = ctx.gui?.addFolder('Clouds');
+    if (!folder) return;
 
-    cloudsFolder.add(this.params, 'visible').onChange((value) => {
+    folder.add(this.params, 'visible').onChange((value: boolean) => {
       this.sphere.visible = value;
     });
 
-    cloudsFolder.add(this.params, 'rotate');
-    cloudsFolder.add(this.params, 'rotationSpeed', -0.02, 0.02);
+    folder.add(this.params, 'rotate');
+    folder.add(this.params, 'rotationSpeed', -0.02, 0.02);
 
-    const cloudsFields = ['opacity', 'roughness', 'bumpScale'];
-    for (let i = 0; i < cloudsFields.length; ++i) {
-      cloudsFolder
-        .add(this.params, cloudsFields[i], 0.0, 1.0)
+    for (const field of ['opacity', 'roughness', 'bumpScale'] as const) {
+      folder
+        .add(this.params, field, 0.0, 1.0)
         .step(0.001)
         .listen()
-        .onChange((value) => {
-          this.updateMaterial();
-        });
+        .onChange(() => this.updateMaterial());
     }
 
-    cloudsFolder
-      .addColor(new ColorGUIHelper(this.params, 'color'), 'color')
+    folder
+      .addColor({ color: this.params.color } as unknown as { color: string }, 'color')
       .listen()
-      .onChange((value) => {
-        this.updateMaterial();
-      });
+      .onChange(() => this.updateMaterial());
   }
 
-  update() {
+  update(): void {
     if (this.params.rotate) {
       this.rotation.y += this.params.rotationSpeed;
       this.rotation.z += 0.0001;
     }
   }
 
-  render(props) {
-    this.seed = this.randRange(0, 1000);
-    // let cloudSize = this.randRange(0.5, 1.0);
-    // let mixScale = this.map_range(props.waterLevel * props.waterLevel, 0, 0.8, 0.0, 5.0);
+  /** Rolls cloud density and queues the cube-face bakes. */
+  render(_props: CloudsRenderProps = {}): void {
+    this.seed = this.rng.range(0, 1000);
     this.updateMaterial();
 
     this.cloudMap.render({
       seed: this.seed,
       resolution: this.resolution,
-      res1: this.randRange(0.1, 1.0),
-      res2: this.randRange(0.1, 1.0),
-      resMix: this.randRange(0.1, 1.0),
-      mixScale: this.randRange(0.1, 1.0),
+      res1: this.rng.range(0.1, 1.0),
+      res2: this.rng.range(0.1, 1.0),
+      resMix: this.rng.range(0.1, 1.0),
+      mixScale: this.rng.range(0.1, 1.0),
     });
   }
 
-  map_range(value, low1, high1, low2, high2) {
-    return low2 + ((high2 - low2) * (value - low1)) / (high1 - low1);
-  }
-
-  updateMaterial() {
-    for (let i = 0; i < 6; ++i) {
+  updateMaterial(): void {
+    for (let i = 0; i < CUBE_FACES; i += 1) {
       const material = this.materials[i];
       material.roughness = this.params.roughness;
       material.metalness = this.params.metalness;
@@ -129,27 +133,20 @@ export default class Clouds extends THREE.Object3D {
     }
   }
 
-  randRange(low, high) {
-    const range = high - low;
-    const n = window.rng() * range;
-    return low + n;
-  }
-
-  randomizeColor() {
-    this.params.color.setRGB(this.randRange(0.5, 1.0), this.randRange(0.5, 1.0), this.randRange(0.5, 1.0));
-
+  randomizeColor(): void {
+    this.params.color.setRGB(this.rng.range(0.5, 1.0), this.rng.range(0.5, 1.0), this.rng.range(0.5, 1.0));
     this.updateMaterial();
   }
 
-  randomize() {
-    this.params.opacity = this.randRange(0.25, 1.0);
-
+  randomize(): void {
+    this.params.opacity = this.rng.range(0.25, 1.0);
     this.randomizeColor();
   }
 
-  computeGeometry(geometry) {
-    geometry.computeVertexNormals();
-    geometry.computeBoundingSphere();
-    geometry.computeBoundingBox();
+  /** Adopt cloud parameters rolled by `WorldGenerator`. */
+  applyWorld(values: { opacity: number; color: THREE.Color }): void {
+    this.params.opacity = values.opacity;
+    this.params.color.copy(values.color);
+    this.updateMaterial();
   }
 }

@@ -1,31 +1,50 @@
-// @ts-nocheck
 import * as THREE from 'three';
 
-import ColorGUIHelper from '../utils/ColorGUIHelper';
+import { SHELL_RADII } from '../config/appearance';
+import type { Rng } from '../core/Rng';
+import type { Folder } from '../ui/gui';
 
 import vertShader from '!raw-loader!glslify-loader!../shaders/glow.vert';
 import fragShader from '!raw-loader!glslify-loader!../shaders/glow.frag';
 
+export interface GlowContext {
+  rng: Rng;
+  camera: THREE.PerspectiveCamera;
+  gui?: { addFolder(name: string): Folder };
+}
+
+/** Additive back-side halo hugging the atmosphere shell. */
 export default class Glow extends THREE.Object3D {
-  constructor(radius = 1050.0) {
+  radius: number;
+
+  readonly params = {
+    visible: true,
+    color: new THREE.Color(0x55ffff),
+    glow: 1.0,
+    c: 0.41,
+    p: 0.53,
+  };
+
+  readonly material: THREE.ShaderMaterial;
+  readonly geometry: THREE.IcosahedronGeometry;
+  readonly sphere: THREE.Mesh;
+
+  private readonly rng: Rng;
+  private readonly camera: THREE.PerspectiveCamera;
+
+  constructor(ctx: GlowContext, radius = SHELL_RADII.glow) {
     super();
 
+    this.rng = ctx.rng.fork('glow');
+    this.camera = ctx.camera;
     this.radius = radius;
-
-    this.params = {
-      visible: true,
-      color: new THREE.Color(0x55ffff),
-      glow: 1.0,
-      c: 0.41,
-      p: 0.53,
-    };
 
     this.material = new THREE.ShaderMaterial({
       uniforms: {
-        c: { type: 'f', value: this.params.c },
-        p: { type: 'f', value: this.params.p },
-        glowColor: { type: 'c', value: this.params.color },
-        viewVector: { type: 'v3', value: new THREE.Vector3(window.camera.position) },
+        c: { value: this.params.c },
+        p: { value: this.params.p },
+        glowColor: { value: this.params.color },
+        viewVector: { value: new THREE.Vector3().copy(ctx.camera.position) },
       },
       vertexShader: vertShader,
       fragmentShader: fragShader,
@@ -37,77 +56,58 @@ export default class Glow extends THREE.Object3D {
 
     this.geometry = new THREE.IcosahedronGeometry(this.radius, 7);
     this.sphere = new THREE.Mesh(this.geometry, this.material);
-    // this.sphere.scale.set(this.radius, this.radius, this.radius);
     this.add(this.sphere);
 
-    this.createControls();
+    this.createControls(ctx);
   }
 
-  createControls() {
-    const glowFolder = window.gui.addFolder('Glow');
+  private createControls(ctx: GlowContext): void {
+    const folder = ctx.gui?.addFolder('Glow');
+    if (!folder) return;
 
-    glowFolder.add(this.params, 'visible').onChange((value) => {
+    folder.add(this.params, 'visible').onChange((value: boolean) => {
       this.sphere.visible = value;
     });
 
-    glowFolder
+    folder
       .add(this.params, 'glow', 0.0, 1.0)
       .step(0.01)
       .listen()
-      .onChange((value) => {
-        this.updateMaterial();
-      });
+      .onChange(() => this.updateMaterial());
 
-    glowFolder
-      .addColor(new ColorGUIHelper(this.params, 'color'), 'color')
+    folder
+      .addColor({ color: this.params.color } as unknown as { color: string }, 'color')
       .listen()
-      .onChange((value) => {
-        this.updateMaterial();
-      });
+      .onChange(() => this.updateMaterial());
 
-    glowFolder
-      .add(this.params, 'c', 0, 1)
-      .step(0.01)
-      .listen()
-      .onChange((value) => {
-        this.updateMaterial();
-      });
-    glowFolder
-      .add(this.params, 'p', 0, 1)
-      .step(0.01)
-      .listen()
-      .onChange((value) => {
-        this.updateMaterial();
-      });
+    for (const field of ['c', 'p'] as const) {
+      folder
+        .add(this.params, field, 0, 1)
+        .step(0.01)
+        .listen()
+        .onChange(() => this.updateMaterial());
+    }
   }
 
-  update() {
-    this.material.uniforms.viewVector.value.subVectors(window.camera.position, this.sphere.position);
+  update(): void {
+    this.material.uniforms.viewVector.value.subVectors(this.camera.position, this.sphere.position);
   }
 
-  updateMaterial() {
+  updateMaterial(): void {
     this.material.uniforms.c.value = this.params.c;
     this.material.uniforms.p.value = this.params.p;
     this.material.uniforms.glowColor.value = this.params.color;
   }
 
-  randRange(low, high) {
-    const range = high - low;
-    const n = window.rng() * range;
-    return low + n;
-  }
-
-  randomizeColor() {
-    this.params.color.setRGB(this.randRange(0.2, 0.8), this.randRange(0.2, 0.8), this.randRange(0.2, 0.8));
-
+  randomizeColor(): void {
+    this.params.color.setRGB(this.rng.range(0.2, 0.8), this.rng.range(0.2, 0.8), this.rng.range(0.2, 0.8));
     this.updateMaterial();
   }
 
-  randomize() {
-    this.params.glow = this.randRange(0.25, 1.0);
-    this.params.c = this.randRange(0.4, 1.0);
-    this.params.p = this.randRange(0.4, 1.0);
-
+  randomize(): void {
+    this.params.glow = this.rng.range(0.25, 1.0);
+    this.params.c = this.rng.range(0.4, 1.0);
+    this.params.p = this.rng.range(0.4, 1.0);
     this.randomizeColor();
   }
 }

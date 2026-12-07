@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import seedrandom from 'seedrandom';
 
-import RenderQueue from '@/utils/RenderQueue';
+import RenderQueue from '@/core/RenderQueue';
 
 export interface AppGlobalsOptions {
   seed?: string;

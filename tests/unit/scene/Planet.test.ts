@@ -10,36 +10,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Planet from '@/scene/Planet';
 import type { PlanetInternals } from '../../helpers/types';
-import { flushRenderQueue, installAppGlobals, type AppGlobals } from '../../helpers/globals';
-
-function createGuiStub() {
-  const controller = () => ({
-    onChange: () => controller(),
-    listen: () => controller(),
-    name: () => controller(),
-    step: () => controller(),
-    min: () => controller(),
-    max: () => controller(),
-  });
-  const folder = {
-    add: controller,
-    addColor: controller,
-    addFolder: () => folder,
-    open: () => folder,
-    close: () => folder,
-  };
-  return folder;
-}
+import { createSceneFixture, type SceneFixture } from '../../helpers/scene';
 
 describe('Planet', () => {
-  let globals: AppGlobals;
-  let planet: PlanetInternals;
+  let fixture: SceneFixture;
+  let planet: Planet;
 
   beforeEach(() => {
-    globals = installAppGlobals({ seed: 'Ezrohzo Esogam' });
-    // Planet's GUI wiring expects window.gui.
-    (window as unknown as { gui: unknown }).gui = createGuiStub();
-    planet = new Planet() as unknown as PlanetInternals;
+    fixture = createSceneFixture('Ezrohzo Esogam');
+    planet = new Planet(fixture.context);
   });
 
   afterEach(() => {
@@ -67,7 +46,7 @@ describe('Planet', () => {
   it('randomises water level inside the documented band [0.1, 0.5]', () => {
     for (let i = 0; i < 20; i += 1) {
       planet.render();
-      flushRenderQueue(globals.renderQueue);
+      fixture.flush();
       expect(planet.params.waterLevel).toBeGreaterThanOrEqual(0.1);
       expect(planet.params.waterLevel).toBeLessThanOrEqual(0.5);
       expect(planet.seed).toBeGreaterThanOrEqual(0);
@@ -77,17 +56,17 @@ describe('Planet', () => {
 
   it('is deterministic for a given seed string', () => {
     planet.render();
-    flushRenderQueue(globals.renderQueue);
+    fixture.flush();
     const first = {
       seed: planet.seed,
       waterLevel: planet.params.waterLevel,
       waterColor: planet.params.waterColor.getHexString(),
     };
 
-    globals = installAppGlobals({ seed: 'Ezrohzo Esogam' });
-    const twin = new Planet() as unknown as PlanetInternals;
+    const twinFixture = createSceneFixture('Ezrohzo Esogam');
+    const twin = new Planet(twinFixture.context);
     twin.render();
-    flushRenderQueue(globals.renderQueue);
+    fixture.flush();
 
     expect({
       seed: twin.seed,
@@ -98,7 +77,7 @@ describe('Planet', () => {
 
   it('maps every mesh face to a full PBR texture set in textureMap mode', () => {
     planet.render();
-    flushRenderQueue(globals.renderQueue);
+    fixture.flush();
 
     for (let i = 0; i < 6; i += 1) {
       const material = planet.materials[i];
@@ -111,7 +90,7 @@ describe('Planet', () => {
 
   it('shows only the selected channel when displayMap changes', () => {
     planet.render();
-    flushRenderQueue(globals.renderQueue);
+    fixture.flush();
 
     planet.params.displayMap = 'heightMap';
     planet.updateMaterial();

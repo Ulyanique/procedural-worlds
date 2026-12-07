@@ -1,279 +1,213 @@
-// @ts-nocheck
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import seedrandom from 'seedrandom';
-import randomLorem from 'random-lorem';
-import Alea from 'alea';
-import { createNoise2D, createNoise3D } from 'simplex-noise';
 
-import AbstractApplication from '../views/AbstractApplication';
+import { AUTO_GENERATE_MINUTES, BLOOM, DEFAULT_RESOLUTION, DEFAULT_SEED } from '../config/postProcessing';
+import { RESOLUTIONS } from '../config/planet';
+import { Rng } from '../core/Rng';
+import { generateSeed } from '../core/Seed';
+import { getParameterByName, updateQueryString } from '../core/UrlState';
+import { WorldGenerator } from '../core/WorldGenerator';
+import AbstractApplication, { type ApplicationOptions } from '../views/AbstractApplication';
+import Nebula from '../scene/Nebula';
 import Planet from '../scene/Planet';
 import Stars from '../scene/Stars';
-import Nebula from '../scene/Nebula';
 import Sun from '../scene/Sun';
-import PlanetEarth from '../scene/PlanetEarth';
-import SimplePlanet from '../scene/SimplePlanet';
+import { createHud, updateWorldName } from '../ui/Hud';
+import type { PlanetContext } from '../scene/Planet';
 
-const N = 6;
-const TWO_N = Math.pow(2, N); // detail of the spheres
-const EARTH_RADIUS = 1000.0;
+export interface MainParams {
+  seedString: string;
+  resolution: number;
+  autoGenerate: boolean;
+  autoGenTime: number;
+  bloom: boolean;
+}
 
+/**
+ * The standard WebGL mode: planet + nebula + stars + sun, bloom, and the URL
+ * seed contract.
+ *
+ * Orchestration only — world parameters come from `WorldGenerator`, the HUD
+ * from `ui/Hud`, and URL handling from `core/UrlState`.
+ */
 export default class Main extends AbstractApplication {
-  constructor(opts = {}) {
+  params: MainParams = {
+    seedString: DEFAULT_SEED,
+    resolution: DEFAULT_RESOLUTION,
+    autoGenerate: false,
+    autoGenTime: AUTO_GENERATE_MINUTES.default,
+    bloom: false,
+  };
+
+  autoGenCountCurrent = 0;
+  autoGenCountMax = AUTO_GENERATE_MINUTES.default * 60;
+
+  private rng = new Rng(DEFAULT_SEED);
+  worldGenerator = new WorldGenerator(DEFAULT_SEED);
+
+  private readonly nebula: Nebula;
+  private readonly stars: Stars;
+  private readonly sun: Sun;
+  private readonly planet: Planet;
+
+  private composer: EffectComposer;
+  private bloomPass: UnrealBloomPass;
+
+  constructor(opts: ApplicationOptions = {}) {
     super(opts);
 
-    this.params = {
-      seedString: 'Ezrohzo Esogam',
-      // seedString: "Ik Esce",
-      resolution: 1024,
-      autoGenerate: false,
-      autoGenTime: 3 * 60,
-      bloom: false,
-    };
-    this.autoGenCountCurrent = 0;
-    this.autoGenCountMax = this.params.autoGenTime * 60;
-
-    this.initSeed();
-    this.createControls();
+    this.createGeneralControls();
     this.setupPostprocessing();
 
-    this.nebula = new Nebula();
-    this.scene.add(this.nebula);
+    this.nebula = new Nebula(this.renderContext());
+    this.stars = new Stars(this.renderContext());
+    this.sun = new Sun(this.renderContext());
+    this.planet = new Planet(this.renderContext());
 
-    this.stars = new Stars();
-    this.scene.add(this.stars);
-
-    this.sun = new Sun();
-    this.scene.add(this.sun);
-
-    this.planet = new Planet();
-    // this.planet = new PlanetEarth(this.random, EARTH_RADIUS, N, TWO_N, TWO_N);
-    // this.planet = new SimplePlanet(this.random, EARTH_RADIUS, N, TWO_N, TWO_N);
-    this.scene.add(this.planet);
-
-    this.setupControlsUI();
+    this.scene.add(this.nebula, this.stars, this.sun, this.planet);
+    this.setupHud();
   }
 
-  createControls() {
-    const generalFolder = window.gui.addFolder('General');
-
-    generalFolder.add(this.params, 'resolution', [128, 256, 512, 1024, 2048]).onChange((value) => {
-      this.regenerate();
-    });
-
-    generalFolder.add(this.params, 'autoGenerate');
-    generalFolder
-      .add(this.params, 'autoGenTime', 30, 300)
-      .step(1)
-      .onChange((value) => {
-        this.autoGenCountMax = this.params.autoGenTime * 60;
-      });
-
-    const seedStringControl = generalFolder.add(this.params, 'seedString').listen();
-    seedStringControl.onFinishChange((value) => {
-      this.updateUrlAndRegenerate();
-    });
-
-    document.addEventListener('keydown', (event) => {
-      if (event.keyCode === 32) {
-        this.randomize();
-      }
-    });
-
-    window.onpopstate = (event) => {
-      this.init();
+  /**
+   * Everything the scene classes need, without touching `window`.
+   *
+   * `worldGenerator` is exposed through a getter so that a new seed installed
+   * by `createRng()` is picked up by the scene objects automatically.
+   */
+  private renderContext(): PlanetContext & { gui: ApplicationOptions['gui'] } {
+    // `app` is captured so the getters close over the instance rather than the
+    // object literal (where `this` would point at the literal itself).
+    const app = this;
+    return {
+      renderer: app.renderer,
+      renderQueue: app.renderQueue,
+      camera: app.camera,
+      light: app.directionalLight,
+      rng: app.rng,
+      // Getters, so a new seed installed by createRng() is picked up live.
+      get worldGenerator() {
+        return app.worldGenerator;
+      },
+      get seed() {
+        return app.params.seedString;
+      },
+      gui: app.gui,
     };
   }
 
-  setupPostprocessing() {
+  private createGeneralControls(): void {
+    const folder = this.gui.addFolder('General');
+
+    folder.add(this.params, 'resolution', [...RESOLUTIONS]).onChange(() => this.regenerate());
+
+    folder.add(this.params, 'autoGenerate');
+    folder
+      .add(this.params, 'autoGenTime', AUTO_GENERATE_MINUTES.min, AUTO_GENERATE_MINUTES.max)
+      .step(AUTO_GENERATE_MINUTES.step)
+      .onChange((value: number) => {
+        this.autoGenCountMax = value * 60;
+      });
+
+    folder
+      .add(this.params, 'seedString')
+      .listen()
+      .onChange(() => this.updateUrlAndRegenerate());
+
+    document.addEventListener('keydown', (event) => {
+      if (event.code === 'Space') this.randomize();
+    });
+
+    window.onpopstate = () => this.init();
+  }
+
+  private setupPostprocessing(): void {
     this.renderer.autoClearColor = true;
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloomPass = new UnrealBloomPass(undefined, 1.5, 0.4, 0.85);
+    this.bloomPass = new UnrealBloomPass(undefined, BLOOM.strength, BLOOM.radius, BLOOM.threshold);
 
-    const postProcessFolder = window.gui.addFolder('Post Processing');
-    postProcessFolder.add(this.params, 'bloom');
+    const folder = this.gui.addFolder('Post Processing');
+    folder.add(this.params, 'bloom');
   }
 
-  updateQueryString(key, value, url) {
-    if (!url) url = window.location.href;
-    var re = new RegExp('([?&])' + key + '=.*?(&|#|$)(.*)', 'gi'),
-      hash;
-
-    if (re.test(url)) {
-      if (typeof value !== 'undefined' && value !== null)
-        return url.replace(re, '$1' + key + '=' + value + '$2$3');
-      else {
-        hash = url.split('#');
-        url = hash[0].replace(re, '$1$3').replace(/(&|\?)$/, '');
-        if (typeof hash[1] !== 'undefined' && hash[1] !== null) url += '#' + hash[1];
-        return url;
-      }
-    } else {
-      if (typeof value !== 'undefined' && value !== null) {
-        var separator = url.indexOf('?') !== -1 ? '&' : '?';
-        hash = url.split('#');
-        url = hash[0] + separator + key + '=' + value;
-        if (typeof hash[1] !== 'undefined' && hash[1] !== null) url += '#' + hash[1];
-        return url;
-      } else return url;
-    }
+  private setupHud(): void {
+    createHud(this.params.seedString, () => this.randomize());
+    updateWorldName(this.params.seedString);
   }
 
-  getParameterByName(name, url) {
-    if (!url) url = window.location.href;
-    name = name.replace(/[\[\]]/g, '\\$&');
-    var regex = new RegExp('[?&]' + name + '(=([^&#]*)|&|#|$)'),
-      results = regex.exec(url);
-    if (!results) return null;
-    if (!results[2]) return '';
-    return decodeURIComponent(results[2].replace(/\+/g, ' '));
+  // ------------------------------------------------------------------ seed
+
+  private createRng(seed: string): void {
+    this.rng = new Rng(seed);
+    this.worldGenerator = new WorldGenerator(seed);
   }
 
-  initSeed() {
-    window.seedString = this.params.seedString;
-    window.rng = seedrandom(this.params.seedString);
-
-    this.random = new Alea(this.params.seedString);
-    this.noise2D = createNoise2D(this.random);
-    this.noise3D = createNoise3D(this.random);
-  }
-
-  // Implement
-  init() {
+  init(): void {
     super.init();
 
-    this.params.seedString = this.getParameterByName('seed');
-    if (this.params.seedString) {
-      console.log('Using seed string: ' + this.params.seedString);
+    const fromUrl = getParameterByName('seed');
+    if (fromUrl) {
+      this.params.seedString = fromUrl;
       this.regenerate();
     } else {
-      console.log('No seed string - randomizing');
       this.randomize();
     }
   }
 
-  updateUrlAndRegenerate() {
+  updateUrlAndRegenerate(): void {
     this.autoGenCountCurrent = 0;
-    const url = this.updateQueryString('seed', this.params.seedString);
+    const url = updateQueryString('seed', encodeURIComponent(this.params.seedString));
     window.history.pushState({ seed: this.params.seedString }, this.params.seedString, url);
     this.regenerate();
   }
 
-  regenerate() {
+  regenerate(): void {
     this.autoGenCountCurrent = 0;
     this.render();
   }
 
-  generateNewSeed() {
-    const n = Math.random();
-    let wordCount = 0;
-    if (n > 0.8) {
-      wordCount = 1;
-    } else if (n > 0.4) {
-      wordCount = 2;
-    } else {
-      wordCount = 3;
-    }
-
-    let newSeedString = '';
-    for (let i = 0; i < wordCount; ++i) {
-      const randWord = randomLorem({ min: 2, max: 8 });
-      const wordCapitalized = randWord.charAt(0).toUpperCase() + randWord.slice(1);
-      newSeedString += wordCapitalized;
-      if (i < wordCount - 1) {
-        newSeedString += ' ';
-      }
-    }
-    return newSeedString;
+  generateNewSeed(): string {
+    return generateSeed(this.rng);
   }
 
-  randomize() {
+  randomize(): void {
     this.autoGenCountCurrent = 0;
     this.params.seedString = this.generateNewSeed();
     this.updateUrlAndRegenerate();
   }
 
-  changeResolution() {
-    // this.stars.resolution = this.params.resolution;
-    // this.nebula.resolution = this.params.resolution;
+  /** Rolls one world and queues every bake. */
+  render(): void {
+    this.createRng(this.params.seedString);
+    updateWorldName(this.params.seedString);
+
     this.planet.resolution = this.params.resolution;
-  }
+    this.nebula.resolution = this.params.resolution;
 
-  render() {
-    this.initSeed();
-    this.updateWorldName();
+    this.renderQueue.start();
 
-    window.renderQueue.start();
-
-    this.changeResolution();
     this.nebula.render();
     this.stars.render({ nebulaMap: this.nebula.nebulaTexture.texture });
     this.sun.render();
     this.planet.render();
 
-    window.renderQueue.finish();
+    this.renderQueue.finish();
   }
 
-  setupControlsUI() {
-    const infoBoxHolder = document.createElement('div');
-    infoBoxHolder.setAttribute('id', 'infoBoxHolder');
-    document.body.appendChild(infoBoxHolder);
-
-    // New world button
-    const newPlanetButtonHolder = document.createElement('div');
-    newPlanetButtonHolder.setAttribute('id', 'newPlanetButtonHolder');
-    newPlanetButtonHolder.setAttribute('class', 'text-center');
-    newPlanetButtonHolder.innerHTML = "<button id='newPlanetButton' class='btn btn-primary'>New</button>";
-    infoBoxHolder.appendChild(newPlanetButtonHolder);
-
-    const newPlanetButton = document.getElementById('newPlanetButton');
-    newPlanetButton.addEventListener('click', (e) => {
-      this.randomize();
-    });
-
-    // World info + help
-    const infoBox = document.createElement('div');
-    infoBox.setAttribute('id', 'infoBox');
-    infoBox.innerHTML =
-      "World<br><div id='planetName'></div><br><div id='instructions'>H - Show/Hide UI<br>SPACEBAR - New Planet</div>";
-    infoBoxHolder.appendChild(infoBox);
-
-    const line = document.createElement('div');
-    line.setAttribute('id', 'line');
-    infoBoxHolder.appendChild(line);
-
-    infoBoxHolder.appendChild(window.gui.domElement);
-
-    this.updateWorldName();
-
-    window.gui.add(this, 'randomize');
-  }
-
-  updateWorldName() {
-    const planetName = document.getElementById('planetName');
-    if (planetName != null) {
-      planetName.innerHTML = this.params.seedString;
-    }
-  }
-
-  // Implement
-  update() {
+  update(): void {
     this.nebula.update();
     this.stars.update();
     this.sun.update();
     this.planet.update();
 
     if (this.params.autoGenerate) {
-      this.autoGenCountCurrent++;
-      if (this.autoGenCountCurrent > this.autoGenCountMax) {
-        this.randomize();
-      }
+      this.autoGenCountCurrent += 1;
+      if (this.autoGenCountCurrent > this.autoGenCountMax) this.randomize();
     }
 
-    this.stars.position.copy(window.camera.position);
-    this.nebula.position.copy(window.camera.position);
+    this.stars.position.copy(this.camera.position);
+    this.nebula.position.copy(this.camera.position);
 
     if (this.params.bloom) {
       this.composer.addPass(this.bloomPass);
