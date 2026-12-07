@@ -13,7 +13,7 @@ A WebGL-based procedural planet generator built with Three.js. Every world is un
 - **Physically-based rendering** — `MeshStandardMaterial` with per-face normal, roughness, metalness, and displacement maps
 - **Dynamic atmosphere & clouds** — configurable Rayleigh-style scattering shell + volumetric cloud layer with parallax depth
 - **Procedural sky** — full-sky nebula skydome + star field density modulated by the nebula map + animated lens-flare sun
-- **VR support** — WebVR-compatible via `mainVR.ts` and `webvr-polyfill`
+- **Archived VR prototype** — `mainVR.ts` is kept as a reference, but the WebVR dependencies are intentionally not installed and VR is not part of the shipped app
 - **Live controls** — lil-GUI panel for resolution, water level, displacement, noise, atmosphere, cloud parameters, and more
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for architecture and technical details.

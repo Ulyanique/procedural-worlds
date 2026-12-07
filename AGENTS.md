@@ -200,6 +200,13 @@ href="https://…">` to `src/templates/index.html`.
   regression.
 - Check for stray requests with a headless run: `page.on('request')` and look
   for anything that is not `localhost:8080`.
+- Dependencies: `load-img`, `webvr-polyfill`, `webvr-ui` (only referenced by
+  dead-code files) and `core-js` (babel runs without `useBuiltIns`, so nothing
+  imports it) were removed. The production bundle is byte-identical with and
+  without them — verify by comparing the content hashes after any future
+  dependency change. `allowScripts` in `package.json` only lists
+  `@parcel/watcher` (sass); stale entries for packages no longer in the tree
+  were dropped.
 
 ## CI workflow
 

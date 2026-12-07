@@ -28,7 +28,7 @@ src/ts/
   config/             — named defaults (planet, appearance, post-processing)
   main/               — top-level modes
     main.ts           — standard WebGL mode (the shipped one)
-    mainVR.ts         — WebVR mode (webvr-polyfill) — kept, not bundled
+    mainVR.ts         — archived WebVR prototype — kept, dependencies removed, not bundled
     mainWagner.ts     — post-processing variant — kept, not bundled
   scene/              — Three.js scene objects (one class per visual element)
   shaders/            — GLSL shader pairs (.frag / .vert) + glslify partials
@@ -135,6 +135,6 @@ No CSS framework is imported any more. The page uses `.container`, `.text-center
 
 ---
 
-## VR Mode
+## Archived VR Prototype
 
-`mainVR.ts` extends `AbstractVRApplication` and uses `webvr-polyfill` + `webvr-ui` to provide a WebVR enter button. The scene graph and generation pipeline are identical; only the camera/renderer setup differs.
+`mainVR.ts` extends `AbstractVRApplication`; the old prototype used `webvr-polyfill` + `webvr-ui` to provide a WebVR enter button. It is retained as historical reference code, is not reachable from the shipped entry point, and those packages are intentionally not installed. The current app has no VR mode. To revive the prototype, restore the packages and add a dedicated, tested entry point.

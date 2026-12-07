@@ -95,6 +95,29 @@ Verified visually against the pinned baseline with
 on the same seed: **37 differing pixels out of 1 024 000** (antialiasing), i.e.
 the page still renders identically.
 
+## Dependencies that nothing imports
+
+Four packages were either referenced only by code that never reaches the bundle
+or unused entirely, and were uninstalled:
+
+| Package          | Only referenced by                                                  |
+| ---------------- | ------------------------------------------------------------------- |
+| `load-img`       | `utils/loadTexture.ts` (dead code)                                  |
+| `webvr-polyfill` | `views/AbstractVRApplication.ts` (dead code)                        |
+| `webvr-ui`       | `views/AbstractVRApplication.ts` (dead code)                        |
+| `core-js`        | nothing — babel runs without `useBuiltIns`, so it is never imported |
+
+The dead files were **not** touched: they still typecheck via the shims in
+`src/types/untyped.d.ts`, and webpack never resolves their imports because
+they are unreachable from `src/ts/index.ts`. The production build output is
+**byte-identical** before and after the removal — the content hashes
+(`main.528e2b3c…`, `vendor.8bf3d91e…`) and 777 KiB entrypoint did not move. A
+fresh headless render on the same seed had no console/page errors and differed
+from the pinned baseline by **38 / 1 024 000 pixels** (0.0037%, within the
+0.2% tolerance). `package-lock.json` lost 93 lines, and the stale `allowScripts`
+entries (imagemin binaries and `core-js`, none of which are installed) were
+dropped.
+
 ## Decision
 
 **Option 1 — accept the change** (confirmed with the project owner after the
