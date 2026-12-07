@@ -62,9 +62,7 @@ export async function compareShots(baselinePath, candidatePath, options = {}) {
   let differing = 0;
   const diffCanvas = options.writeDiff ? createCanvas(a.width, a.height) : null;
   const diffContext = diffCanvas?.getContext('2d');
-  const diffImage = diffContext
-    ? diffContext.createImageData(a.width, a.height)
-    : null;
+  const diffImage = diffContext ? diffContext.createImageData(a.width, a.height) : null;
 
   for (let i = 0; i < a.data.length; i += 4) {
     const delta = Math.max(
@@ -103,7 +101,9 @@ export async function compareShots(baselinePath, candidatePath, options = {}) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.baseline || !args.candidate) {
-    console.error('Usage: node tools/compare-shots.mjs <baseline.png> <candidate.png> [--threshold 0.01] [--diff diff.png]');
+    console.error(
+      'Usage: node tools/compare-shots.mjs <baseline.png> <candidate.png> [--threshold 0.01] [--diff diff.png]'
+    );
     process.exit(2);
   }
 
@@ -112,8 +112,10 @@ async function main() {
     JSON.stringify(
       {
         ...result,
-        ratio: Number(result.ratio.toFixed(4)),
+        ratio: result.ratio,
+        percent: Number((result.ratio * 100).toFixed(4)),
         limit: args.threshold,
+        limitPercent: Number((args.threshold * 100).toFixed(4)),
       },
       null,
       2

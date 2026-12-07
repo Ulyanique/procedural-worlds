@@ -43,8 +43,8 @@ jobs:
           path: coverage
           retention-days: 7
 
-  visual-smoke:
-    name: headless render smoke test
+  visual-regression:
+    name: headless render and visual regression test
     runs-on: ubuntu-latest
     needs: verify
     steps:
@@ -72,19 +72,26 @@ jobs:
           npx --yes http-server dist -p 8080 --silent &
           npx --yes wait-on http://localhost:8080 --timeout 60000
 
-      - name: Render a world and screenshot it
+      - name: Render a world and compare with the pinned baseline
         run: |
+          mkdir -p artifacts
           node tools/browser.mjs \
             --url "http://localhost:8080/?seed=Ezrohzo%20Esogam" \
             --wait-for "#planetName" \
-            --screenshot artifacts/smoke.png \
-            --timeout 240000 \
-            --settle 15000
+            --wait-until-baked \
+            --screenshot artifacts/current-planet.png \
+            --timeout 300000 \
+            --settle 2500
+          node tools/compare-shots.mjs \
+            tests/visual/baselines/planet-seed-ezrohzo-esogam.png \
+            artifacts/current-planet.png \
+            --threshold 0.002 \
+            --diff artifacts/visual-diff.png
 
-      - name: Upload screenshot
+      - name: Upload render and diff
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-screenshot
+          name: visual-regression
           path: artifacts
           retention-days: 7

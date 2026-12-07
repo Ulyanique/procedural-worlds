@@ -200,6 +200,10 @@ href="https://…">` to `src/templates/index.html`.
   regression.
 - Check for stray requests with a headless run: `page.on('request')` and look
   for anything that is not `localhost:8080`.
+- Visual regressions are checked against the tracked baseline in
+  `tests/visual/baselines/`. See `tests/visual/README.md` for the fixed seed,
+  viewport, 0.2% threshold, and reproduction command; CI uploads the render and
+  diff on both pass and failure.
 - Dependencies: `load-img`, `webvr-polyfill`, `webvr-ui` (only referenced by
   dead-code files) and `core-js` (babel runs without `useBuiltIns`, so nothing
   imports it) were removed. The production bundle is byte-identical with and

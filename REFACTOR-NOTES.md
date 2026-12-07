@@ -118,6 +118,19 @@ from the pinned baseline by **38 / 1 024 000 pixels** (0.0037%, within the
 entries (imagemin binaries and `core-js`, none of which are installed) were
 dropped.
 
+## Visual regression is now reproducible
+
+The accepted pre-cleanup screenshot is pinned as a test fixture at
+`tests/visual/baselines/planet-seed-ezrohzo-esogam.png` (1280×800, fixed seed,
+720 KiB). CI now waits for the production render to finish and compares it
+against that image with a 0.2% changed-pixel limit. The production build differs
+by 39 / 1,024,000 pixels (0.0038%); repeated same-machine captures differ by
+only five pixels. CI uploads both the candidate and a diff image whether the
+comparison passes or fails. The comparator reports the raw ratio and percent so
+small differences are not rounded down to zero. This turns the previously
+local-only screenshot check into a durable guard for future visual changes; the
+baseline should only be updated with a reviewed design change.
+
 ## Decision
 
 **Option 1 — accept the change** (confirmed with the project owner after the

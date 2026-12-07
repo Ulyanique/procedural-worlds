@@ -20,6 +20,14 @@ npm run test:coverage   # with v8 coverage + thresholds
 | Planet                  | `unit/scene/Planet.test.ts`         | randomised ranges, seeded determinism, material wiring, resolution → normal scale, GUI folder contract          |
 | Scene shells            | `unit/scene/SceneObjects.test.ts`   | atmosphere/ring/glow/nebula/stars/sun contracts                                                                 |
 
+## Visual regression
+
+The headless Chromium visual check compares a fixed-seed render against the
+tracked baseline in [`visual/README.md`](visual/README.md). It uses a 1280×800
+viewport and allows at most 0.2% changed pixels for software-rasterizer
+variation. CI uploads both the candidate and a red/grey diff image; update the
+baseline only for a reviewed, intentional visual change.
+
 ## Conventions
 
 - Prefer behaviour over implementation: assert on what the renderer does
