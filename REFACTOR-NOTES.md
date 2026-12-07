@@ -59,9 +59,16 @@ framing, GUI, effects), but they cannot be used as a pixel baseline for the
 same seed. Any baseline pinned from now on is stable: two consecutive captures
 of the current build differ by ~5 pixels out of 1 024 000 (antialiasing).
 
+## Decision
+
+**Option 1 — accept the change** (confirmed with the project owner after the
+visual diff was found). Old `?seed=` links keep working and keep resolving to a
+stable world, but that world looks different from the pre-refactor one. Options
+2 and 3 below stay on record in case the mapping ever has to be restored.
+
 ## Options if old seeds must keep their planets
 
-1. **Accept the change** (current state). Old links keep working and keep
+1. **Accept the change** (chosen). Old links keep working and keep
    producing a stable world; only its appearance differs.
 2. **Freeze the legacy stream.** Keep the old interleaved draw order behind a
    `legacy` flag: replay the historical calls (including the draws buried inside
