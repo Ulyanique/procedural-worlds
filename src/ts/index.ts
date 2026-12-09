@@ -1,4 +1,5 @@
 import '../scss/index.scss';
+import { getParameterByName } from './core/UrlState';
 import Main from './main/main';
 import WEBGL from './utils/WebGL';
 
@@ -22,7 +23,7 @@ function boot(): void {
     return;
   }
 
-  const app = new Main({ container });
+  const app = new Main({ container, visualTest: getParameterByName('visualTest') === '1' });
   app.init();
   app.animate();
 }

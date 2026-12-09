@@ -57,7 +57,8 @@ describe('index boot', () => {
     expect(document.getElementById('webglmessage')?.parentElement).toBe(existing);
   });
 
-  it('starts the render loop once WebGL is available', async () => {
+  it('starts the render loop and enables visual-test mode when requested', async () => {
+    window.history.replaceState({}, '', '/?visualTest=1');
     // jsdom has no WebGL, so the probe has to be stubbed for the happy path.
     const holder = window as unknown as { WebGLRenderingContext?: unknown };
     const original = holder.WebGLRenderingContext;
@@ -72,6 +73,7 @@ describe('index boot', () => {
       expect(init).toHaveBeenCalledTimes(1);
       expect(animate).toHaveBeenCalledTimes(1);
       expect(Main).toHaveBeenCalledTimes(1);
+      expect(Main).toHaveBeenCalledWith(expect.objectContaining({ visualTest: true }));
     } finally {
       canvasPatch.mockRestore();
       holder.WebGLRenderingContext = original;

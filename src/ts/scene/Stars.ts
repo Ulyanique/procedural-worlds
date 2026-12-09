@@ -28,6 +28,7 @@ export interface StarsContext {
 export default class Stars extends THREE.Object3D {
   radius: number;
   time = 0.0;
+  timeSpeed = 0.005;
   seed = 0;
 
   readonly params = { ...STARS_DEFAULTS };
@@ -81,7 +82,7 @@ export default class Stars extends THREE.Object3D {
     if (this.params.rotate) {
       this.rotation.y += this.params.rotationSpeed;
     }
-    this.time += 0.005;
+    this.time += this.timeSpeed;
     for (let i = 0; i < CUBE_FACES; i += 1) {
       this.materials[i].uniforms.time.value = this.time;
     }

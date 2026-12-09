@@ -23,10 +23,11 @@ npm run test:coverage   # with v8 coverage + thresholds
 ## Visual regression
 
 The headless Chromium visual check compares a fixed-seed render against the
-tracked baseline in [`visual/README.md`](visual/README.md). It uses a 1280×800
-viewport and allows at most 0.2% changed pixels for software-rasterizer
-variation. CI uploads both the candidate and a red/grey diff image; update the
-baseline only for a reviewed, intentional visual change.
+tracked baseline in [`visual/README.md`](visual/README.md). It uses the opt-in
+`visualTest=1` query to disable animation and the FPS overlay, a 1280×800
+viewport, and a 0.2% changed-pixel allowance for software-rasterizer variation.
+CI uploads both the candidate and a red/grey diff image; update the baseline
+only for a reviewed, intentional visual change.
 
 ## Conventions
 
@@ -44,8 +45,8 @@ baseline only for a reviewed, intentional visual change.
 ## Coverage policy
 
 Thresholds in `vitest.config.ts` are a floor and only move up. Current floor:
-**statements 96 / branches 85 / functions 90 / lines 96** (actual: 97.6 / 87.7 /
-92.1 / 97.9, 332 tests). The remaining gaps are deliberate: WebGL renderer
+**statements 96 / branches 85 / functions 90 / lines 96** (actual: 97.5 / 87.9 /
+91.8 / 97.9, 333 tests). The remaining gaps are deliberate: WebGL renderer
 internals that only exist in a real context, and a couple of defensive
 branches in `index.ts` / `utils/WebGL.ts`.
 

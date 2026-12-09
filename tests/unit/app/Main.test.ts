@@ -14,7 +14,15 @@ import type RenderQueue from '@/core/RenderQueue';
 
 interface MainInternals {
   params: { seedString: string; resolution: number; bloom: boolean; autoGenerate: boolean };
-  planet: { resolution: number; resolution2?: number };
+  planet: {
+    resolution: number;
+    resolution2?: number;
+    params: { rotate: boolean };
+    clouds: { params: { rotate: boolean } };
+    atmosphere: { params: { speed: number } };
+  };
+  nebula: { params: { rotate: boolean } };
+  stars: { params: { rotate: boolean }; timeSpeed: number };
   renderQueue: RenderQueue;
   bloomPass: unknown;
   composer: {
@@ -82,6 +90,27 @@ describe('Main', () => {
     expect(internals.params.seedString).toBe(DEFAULT_SEED);
     expect(internals.params.resolution).toBe(1024);
     expect(internals.params.bloom).toBe(false);
+    expect(app.controls.autoRotate).toBe(true);
+    expect(internals.planet.params.rotate).toBe(true);
+    expect(internals.stars.timeSpeed).toBe(0.005);
+  });
+
+  it('freezes scene motion and hides stats for visual snapshots', () => {
+    const visualApp = new Main({
+      gui: createGuiStub(),
+      renderer: createRendererStub(),
+      visualTest: true,
+    });
+    const internals = visualApp as unknown as MainInternals;
+
+    expect(visualApp.controls.autoRotate).toBe(false);
+    expect(visualApp.stats).toBeNull();
+    expect(internals.nebula.params.rotate).toBe(false);
+    expect(internals.stars.params.rotate).toBe(false);
+    expect(internals.stars.timeSpeed).toBe(0);
+    expect(internals.planet.params.rotate).toBe(false);
+    expect(internals.planet.clouds.params.rotate).toBe(false);
+    expect(internals.planet.atmosphere.params.speed).toBe(0);
   });
 
   it('builds the planet, nebula, stars and sun plus the GUI folders', () => {

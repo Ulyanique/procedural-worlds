@@ -76,7 +76,7 @@ jobs:
         run: |
           mkdir -p artifacts
           node tools/browser.mjs \
-            --url "http://localhost:8080/?seed=Ezrohzo%20Esogam" \
+            --url "http://localhost:8080/?seed=Ezrohzo%20Esogam&visualTest=1" \
             --wait-for "#planetName" \
             --wait-until-baked \
             --screenshot artifacts/current-planet.png \

@@ -113,23 +113,39 @@ they are unreachable from `src/ts/index.ts`. The production build output is
 **byte-identical** before and after the removal — the content hashes
 (`main.528e2b3c…`, `vendor.8bf3d91e…`) and 777 KiB entrypoint did not move. A
 fresh headless render on the same seed had no console/page errors and differed
-from the pinned baseline by **38 / 1 024 000 pixels** (0.0037%, within the
-0.2% tolerance). `package-lock.json` lost 93 lines, and the stale `allowScripts`
+from the local reference capture in use at that stage by **38 / 1 024 000
+pixels** (0.0037%, within the 0.2% tolerance). `package-lock.json` lost 93 lines,
+and the stale `allowScripts`
 entries (imagemin binaries and `core-js`, none of which are installed) were
 dropped.
 
 ## Visual regression is now reproducible
 
-The accepted pre-cleanup screenshot is pinned as a test fixture at
-`tests/visual/baselines/planet-seed-ezrohzo-esogam.png` (1280×800, fixed seed,
-720 KiB). CI now waits for the production render to finish and compares it
-against that image with a 0.2% changed-pixel limit. The production build differs
-by 39 / 1,024,000 pixels (0.0038%); repeated same-machine captures differ by
-only five pixels. CI uploads both the candidate and a diff image whether the
-comparison passes or fails. The comparator reports the raw ratio and percent so
-small differences are not rounded down to zero. This turns the previously
-local-only screenshot check into a durable guard for future visual changes; the
-baseline should only be updated with a reviewed design change.
+The fixed-seed production render is pinned at
+`tests/visual/baselines/planet-seed-ezrohzo-esogam.png` (1280×800). The new
+opt-in `visualTest=1` mode disables camera/scene rotation, atmosphere drift,
+star twinkle, and the FPS overlay; normal page loads are unchanged. CI waits for
+the production bake to finish and compares against this frame with a 0.2%
+changed-pixel allowance for cross-environment rasterization. Two consecutive
+same-machine captures in visual-test mode were pixel-identical. CI uploads both
+the candidate and a diff image whether the comparison passes or fails. The
+comparator reports the raw ratio and percent so small differences are not
+rounded down to zero. The baseline should only change with a reviewed visual
+design update.
+
+## Explicit JavaScript module formats
+
+The gate also exposed Node/Vitest warnings caused by an ESM config being
+implicitly reparsed as CommonJS, plus Vite's future native-loader compatibility
+warning. The package now declares `"type": "module"`; the CommonJS Webpack
+configuration is explicitly `webpack.config.cjs`; and `vitest.config.ts` uses
+`import.meta.url`, an explicit `.ts` import, and `allowImportingTsExtensions`.
+This removes both the Node module-type warning and Vite config-loader warnings.
+The visual-test mode is explicitly opt-in; regular page loads retain the existing
+animation settings. `npm run lint`, `npm run typecheck`, and all 333 tests pass
+without the configuration warnings. The vendor/runtime/CSS content hashes and
+777 KiB entrypoint budget are unchanged; only the app entry adds the test-mode
+switch.
 
 ## Decision
 

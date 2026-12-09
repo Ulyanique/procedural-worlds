@@ -27,5 +27,6 @@ export interface GuiLike {
   add(object: object, property: string): Controller;
   addFolder(name: string): Folder;
   readonly domElement?: HTMLElement;
+  controllersRecursive?(): Array<{ updateDisplay(): unknown }>;
   open(): GuiLike;
 }

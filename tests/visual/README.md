@@ -1,25 +1,24 @@
 # Visual regression baseline
 
-`baselines/planet-seed-ezrohzo-esogam.png` is the pinned 1280×800 reference
-render for `?seed=Ezrohzo%20Esogam`, captured after the planet's bake queue drains.
-This baseline preserves the project's approved rendering from before the bundle
-cleanup. It is tracked intentionally: unlike ordinary screenshots, this image
-is a test fixture used by CI. Its SHA-256 is
-`d7e78187e6d5593021ca36fc0c8c6e09ddcff46e254e8a68169efeace4d38f0b`.
+`baselines/planet-seed-ezrohzo-esogam.png` is the pinned 1280×800 production
+render for `?seed=Ezrohzo%20Esogam&visualTest=1`, captured after the planet's bake
+queue drains. This opt-in mode disables camera and scene rotation, atmosphere
+drift, star twinkle, and the FPS overlay so bake timing cannot shift the frame.
+Normal page loads keep all animation enabled. The baseline is tracked
+intentionally as a CI fixture; its SHA-256 is
+`7c8afecd37b33adc13aa29d70e463645584e6a1118c514c22be05c6aa9b60b29`.
 
-CI renders the **production** bundle with headless Chromium / SwiftShader and
-compares it with this reference. A maximum of 0.2% changed pixels is allowed to
-absorb the small rasterization differences between runs/platforms; the current
-same-machine repeat differs by five pixels out of 1,024,000. The measured
-baseline-to-current difference ranges from 37 to 39 pixels across development
-and production captures.
+CI renders the production bundle with headless Chromium / SwiftShader and
+compares it with this reference. The 0.2% changed-pixel allowance is for
+small rasterization differences between environments. Two consecutive
+same-machine production captures in visual-test mode were pixel-identical.
 
 To reproduce locally, start the app with `npm start`, then run:
 
 ```bash
 mkdir -p artifacts
 node tools/browser.mjs \
-  --url "http://localhost:8080/?seed=Ezrohzo%20Esogam" \
+  --url "http://localhost:8080/?seed=Ezrohzo%20Esogam&visualTest=1" \
   --wait-until-baked \
   --screenshot artifacts/current-planet.png \
   --timeout 300000 \

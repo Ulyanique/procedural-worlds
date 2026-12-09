@@ -119,9 +119,10 @@ All extend `AbstractCanvasTexture` or `AbstractEnvMap`:
 
 ## Build Configuration
 
-The Webpack config (`webpack.config.js`) handles:
+The Webpack config (`webpack.config.cjs`) handles:
 
 - **TypeScript** via `babel-loader` (Babel 8 + `@babel/preset-typescript`) — no `tsc` emit, type-checking is a separate `npm run typecheck`
+- **Module formats** — the package is explicit ESM (`"type": "module"`); the CommonJS Webpack config uses `.cjs` so Node and Vitest do not have to guess
 - **Three.js alias** — `three$` resolves to `three/build/three.module.js` to ensure a single instance
 - **GLSL** — `.glsl/.frag/.vert` files in `src/ts/shaders/` go through `raw-loader` → `glslify-loader` with `glslify-hex` transform
 - **CSS** — SCSS compiled via `sass-loader` → `css-loader` → `MiniCssExtractPlugin`; cssnano minimises in production with `svgo: false` (its SVG optimiser trips on URL-encoded `data:image/svg+xml` values)

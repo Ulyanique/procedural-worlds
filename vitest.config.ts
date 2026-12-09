@@ -1,17 +1,20 @@
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vitest/config';
 
-import { glslifyLoaderShim } from './tests/tools/glslifyPlugin';
+import { glslifyLoaderShim } from './tests/tools/glslifyPlugin.ts';
+
+const configDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   plugins: [glslifyLoaderShim()],
 
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, 'src/ts'),
-      // Same single-instance guarantee as webpack.config.js
-      three$: path.resolve(__dirname, 'node_modules/three/build/three.module.js'),
+      '@': path.resolve(configDir, 'src/ts'),
+      // Same single-instance guarantee as webpack.config.cjs
+      three$: path.resolve(configDir, 'node_modules/three/build/three.module.js'),
     },
   },
   test: {

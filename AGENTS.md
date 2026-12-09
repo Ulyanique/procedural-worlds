@@ -185,7 +185,7 @@ href="https://…">` to `src/templates/index.html`.
   `cdnjs.cloudflare.com` (Material Design Lite) on every load. None of it was
   referenced by the markup; typography is Inter.
 - Fonts: `@fontsource/inter` (`latin-400.css` / `latin-700.css`, imported from
-  `src/scss/index.scss`). The `woff2?` rule in `webpack.config.js` emits them to
+  `src/scss/index.scss`). The `woff2?` rule in `webpack.config.cjs` emits them to
   `assets/fonts/`. Do not re-add a Google Fonts `@import`.
 - Bootstrap's stylesheet is **not** imported. If you need a component class,
   copy the rule into `_bootstrap-overrides.scss` instead of re-importing the
@@ -194,15 +194,19 @@ href="https://…">` to `src/templates/index.html`.
   (Three.js), main 129 KiB, CSS 3.8 KiB, fonts 194 KiB, flare textures 358 KiB.
 - No source maps in production (`SOURCE_MAPS=true npm run build`, i.e.
   `npm run build:debug`, when you need them); they used to add 3.5 MiB.
-- `performance.maxAssetSize` / `maxEntrypointSize` in `webpack.config.js` are
+- `performance.maxAssetSize` / `maxEntrypointSize` in `webpack.config.cjs` are
   raised to 800/1200 KiB because Three.js alone exceeds the 244 KiB default.
   A clean build therefore prints **no warnings** — treat any new one as a
   regression.
 - Check for stray requests with a headless run: `page.on('request')` and look
   for anything that is not `localhost:8080`.
+- JavaScript module formats are explicit: the package is ESM, so Node
+  CommonJS configs use `.cjs` (currently `webpack.config.cjs`). ESM TypeScript
+  config imports use explicit extensions and derive paths from `import.meta.url`.
 - Visual regressions are checked against the tracked baseline in
-  `tests/visual/baselines/`. See `tests/visual/README.md` for the fixed seed,
-  viewport, 0.2% threshold, and reproduction command; CI uploads the render and
+  `tests/visual/baselines/`. The `visualTest=1` URL flag freezes scene motion;
+  see `tests/visual/README.md` for the fixed seed, viewport, 0.2% threshold, and
+  reproduction command. CI uploads the render and
   diff on both pass and failure.
 - Dependencies: `load-img`, `webvr-polyfill`, `webvr-ui` (only referenced by
   dead-code files) and `core-js` (babel runs without `useBuiltIns`, so nothing

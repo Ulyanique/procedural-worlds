@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Procedural Worlds",
   "license": "MIT",
+  "type": "module",
   "author": "Bhupendra Bhudia",
   "homepage": "https://github.com/bhudiaxyz/procedural-worlds",
   "repository": {
@@ -14,11 +15,11 @@
   },
   "main": "./src/ts/index.ts",
   "scripts": {
-    "build": "webpack --progress --mode production --config webpack.config.js",
+    "build": "webpack --progress --mode production --config webpack.config.cjs",
     "build:debug": "cross-env SOURCE_MAPS=true npm run build",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
-    "dev": "cross-env NODE_ENV=dev webpack serve --progress --open --config webpack.config.js",
+    "dev": "cross-env NODE_ENV=dev webpack serve --progress --open --config webpack.config.cjs",
     "lint": "eslint src/ts tests",
     "lint:fix": "npm run lint -- --fix",
     "start": "npm run dev",

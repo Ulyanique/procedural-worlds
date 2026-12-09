@@ -24,6 +24,11 @@ export interface MainParams {
   bloom: boolean;
 }
 
+export interface MainOptions extends ApplicationOptions {
+  /** Disable motion and the FPS overlay for deterministic visual snapshots. */
+  visualTest?: boolean;
+}
+
 /**
  * The standard WebGL mode: planet + nebula + stars + sun, bloom, and the URL
  * seed contract.
@@ -54,8 +59,8 @@ export default class Main extends AbstractApplication {
   private composer: EffectComposer;
   private bloomPass: UnrealBloomPass;
 
-  constructor(opts: ApplicationOptions = {}) {
-    super(opts);
+  constructor(opts: MainOptions = {}) {
+    super({ ...opts, stats: opts.visualTest ? false : opts.stats });
 
     this.createGeneralControls();
     this.setupPostprocessing();
@@ -66,7 +71,20 @@ export default class Main extends AbstractApplication {
     this.planet = new Planet(this.renderContext());
 
     this.scene.add(this.nebula, this.stars, this.sun, this.planet);
+    if (opts.visualTest) this.freezeForVisualTest();
     this.setupHud();
+  }
+
+  /** Set a stable initial frame for the pinned headless screenshot. */
+  private freezeForVisualTest(): void {
+    this.controls.autoRotate = false;
+    this.nebula.params.rotate = false;
+    this.stars.params.rotate = false;
+    this.stars.timeSpeed = 0;
+    this.planet.params.rotate = false;
+    this.planet.clouds.params.rotate = false;
+    this.planet.atmosphere.params.speed = 0;
+    this.gui.controllersRecursive?.().forEach((controller) => controller.updateDisplay());
   }
 
   /**
