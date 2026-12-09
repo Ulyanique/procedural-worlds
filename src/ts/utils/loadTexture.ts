@@ -1,7 +1,6 @@
 // @ts-nocheck
 const loadImg = require('load-img');
-const noop = () => {
-};
+const noop = () => {};
 
 export default function loadTexture(src, opt, cb) {
   if (typeof opt === 'function') {
@@ -15,21 +14,25 @@ export default function loadTexture(src, opt, cb) {
   texture.name = src;
   texture.encoding = opt.encoding || THREE.LinearEncoding;
   setTextureParams(src, texture, opt);
-  loadImg(src, {
-    crossOrigin: 'Anonymous'
-  }, (err, image) => {
-    if (err) {
-      const msg = `Could not load texture ${src}`;
-      console.error(msg);
-      return cb(new Error(msg));
+  loadImg(
+    src,
+    {
+      crossOrigin: 'Anonymous',
+    },
+    (err, image) => {
+      if (err) {
+        const msg = `Could not load texture ${src}`;
+        console.error(msg);
+        return cb(new Error(msg));
+      }
+      texture.image = image;
+      texture.needsUpdate = true;
+      if (opt.renderer) {
+        opt.renderer.setTexture2D(texture, 0);
+      }
+      cb(null, texture);
     }
-    texture.image = image;
-    texture.needsUpdate = true;
-    if (opt.renderer) {
-      opt.renderer.setTexture2D(texture, 0);
-    }
-    cb(null, texture);
-  });
+  );
   return texture;
 }
 

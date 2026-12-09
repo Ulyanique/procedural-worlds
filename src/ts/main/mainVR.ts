@@ -1,12 +1,11 @@
 // @ts-nocheck
 // forked from https://threejs.org/examples/?q=vr#webvr_cubes
 
-import 'three'
-import AbstractVRApplication from '../views/AbstractVRApplication'
+import 'three';
+import AbstractVRApplication from '../views/AbstractVRApplication';
 
 export default class Main extends AbstractVRApplication {
   constructor(opts = {}) {
-
     super(opts);
 
     this.clock = new THREE.Clock();
@@ -18,7 +17,7 @@ export default class Main extends AbstractVRApplication {
       new THREE.MeshBasicMaterial({
         color: 0xffffff,
         opacity: 0.5,
-        transparent: true
+        transparent: true,
       })
     );
     this.crosshair.position.z = -2;
@@ -26,7 +25,7 @@ export default class Main extends AbstractVRApplication {
 
     this.room = new THREE.Mesh(
       new THREE.BoxGeometry(6, 6, 6, 8, 8, 8),
-      new THREE.MeshBasicMaterial({color: 0x404040, wireframe: true})
+      new THREE.MeshBasicMaterial({ color: 0x404040, wireframe: true })
     );
 
     this.scene.add(this.room);
@@ -40,8 +39,10 @@ export default class Main extends AbstractVRApplication {
     const geometry = new THREE.BoxGeometry(0.15, 0.15, 0.15);
 
     for (let i = 0; i < 200; ++i) {
-
-      const object = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({color: Math.random() * 0xffffff}));
+      const object = new THREE.Mesh(
+        geometry,
+        new THREE.MeshLambertMaterial({ color: Math.random() * 0xffffff })
+      );
 
       object.position.x = Math.random() * 4 - 2;
       object.position.y = Math.random() * 4 - 2;
@@ -108,12 +109,12 @@ export default class Main extends AbstractVRApplication {
       this.room.add(cube);
     }
 
-    this.raycaster.setFromCamera({x: 0, y: 0}, this.camera);
+    this.raycaster.setFromCamera({ x: 0, y: 0 }, this.camera);
 
     const intersects = this.raycaster.intersectObjects(this.room.children);
 
     if (intersects.length > 0) {
-      if (this.INTERSECTED != intersects[0].object) {
+      if (this.INTERSECTED !== intersects[0].object) {
         if (this.INTERSECTED) this.INTERSECTED.material.emissive.setHex(this.INTERSECTED.currentHex);
         this.INTERSECTED = intersects[0].object;
         this.INTERSECTED.currentHex = this.INTERSECTED.material.emissive.getHex();
@@ -127,7 +128,7 @@ export default class Main extends AbstractVRApplication {
     for (let i = 0; i < this.room.children.length; ++i) {
       const cube = this.room.children[i];
 
-      cube.userData.velocity.multiplyScalar(1 - (0.001 * delta));
+      cube.userData.velocity.multiplyScalar(1 - 0.001 * delta);
       cube.position.add(cube.userData.velocity);
 
       if (cube.position.x < -3 || cube.position.x > 3) {

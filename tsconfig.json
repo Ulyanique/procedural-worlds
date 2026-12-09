@@ -10,12 +10,13 @@
     "noEmit": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
+    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "paths": {
       "@/*": ["./src/ts/*"]
     }
   },
-  "include": ["src/ts/**/*", "src/types/**/*"],
+  "include": ["src/ts/**/*", "src/types/**/*", "tests/**/*", "tools/**/*.mjs"],
   "exclude": ["node_modules", "dist"]
 }

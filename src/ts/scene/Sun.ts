@@ -1,134 +1,138 @@
-// @ts-nocheck
 import * as THREE from 'three';
 import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflare.js';
-import SunTexture from '../tools/SunTexture'
-import ColorGUIHelper from "../utils/ColorGUIHelper";
+
+import { SUN_DEFAULTS } from '../config/appearance';
+import type { Rng } from '../core/Rng';
+import ColorGUIHelper from '../utils/ColorGUIHelper';
+import type { Folder } from '../ui/gui';
+import SunTexture from '../tools/SunTexture';
 
 const SUN_COLOR = new THREE.Color(1.0, 1.0, 1.0);
+const TEXTURE_ROOT = 'assets/textures/flare';
 
+export interface SunContext {
+  rng: Rng;
+  gui?: { addFolder(name: string): Folder };
+  /** Injectable for tests; defaults to a `THREE.TextureLoader`. */
+  textureLoader?: THREE.TextureLoader;
+}
+
+/**
+ * The sun disc plus its multi-layer lens flare.
+ *
+ * Every random choice now comes from the seeded RNG, so a shared `?seed=`
+ * reproduces the flare exactly.
+ */
 export default class Sun extends THREE.Object3D {
+  readonly params = {
+    ...SUN_DEFAULTS,
+    color: SUN_COLOR.clone(),
+  };
 
-  constructor() {
+  readonly sunTexture: SunTexture;
+  lensFlare: Lensflare | null = null;
+
+  private readonly rng: Rng;
+  private readonly textureFlare: THREE.Texture;
+  private readonly textureRing: THREE.Texture;
+  private readonly textureBlur: THREE.Texture;
+  private readonly textureSun: THREE.Texture;
+
+  constructor(ctx: SunContext) {
     super();
 
-    let loader = new THREE.TextureLoader();
-    this.textureFlare = loader.load('assets/textures/flare/lensFlareSun.jpg');
-    this.textureRing = loader.load('assets/textures/flare/lensFlareRing.jpg');
-    this.textureBlur = loader.load('assets/textures/flare/lensFlareBlur.jpg');
-    this.textureSun = loader.load('assets/textures/flare/lensFlare.jpg');
+    this.rng = ctx.rng.fork('sun');
+    const loader = ctx.textureLoader ?? new THREE.TextureLoader();
+    this.textureFlare = loader.load(`${TEXTURE_ROOT}/lensFlareSun.jpg`);
+    this.textureRing = loader.load(`${TEXTURE_ROOT}/lensFlareRing.jpg`);
+    this.textureBlur = loader.load(`${TEXTURE_ROOT}/lensFlareBlur.jpg`);
+    this.textureSun = loader.load(`${TEXTURE_ROOT}/lensFlare.jpg`);
 
-    this.params = {
-      showTextureMap: false,
-      sunSize: 1500,
-      color: SUN_COLOR.clone(),
-    };
-
-    this.sunTexture = new SunTexture();
-    this.lensFlare = null;
-
-    this.createControls();
+    this.sunTexture = new SunTexture(this.rng);
+    this.createControls(ctx);
   }
 
-  createControls() {
-    let sunFolder = window.gui.addFolder('Sun');
+  private createControls(ctx: SunContext): void {
+    const folder = ctx.gui?.addFolder('Sun');
+    if (!folder) return;
 
-    sunFolder.addColor(new ColorGUIHelper(this.params, "color"), "color").onChange(value => {
-      this.updateMaterial();
-    });
+    folder
+      // See `ColorGUIHelper`: a literal here silently swallows the edit.
+      .addColor(new ColorGUIHelper(this.params, 'color'), 'color')
+      .onChange(() => this.updateMaterial());
 
-    sunFolder.add(this.params, "showTextureMap").onChange(value => {
-      if (this.sunTexture) {
-        this.sunTexture.visibleCanvas(value);
-      }
+    folder.add(this.params, 'showTextureMap').onChange((value: boolean) => {
+      this.sunTexture.visibleCanvas(value);
     });
   }
 
-  update() {
-    // No-op
+  update(): void {
+    // Lens flare tracks the light in screen space; nothing per-frame.
   }
 
-  createLensFlare() {
-    // let sunColor = new THREE.Color().setHSL(this.randRange(0.6, 1), 1, 0, 0.6);
-    let sunColor = this.randomColor()
-    this.params.sunSize = Math.round(this.randRange(700, 1200));
-
-    this.lensFlare = new Lensflare();
-    this.lensFlare.addElement(new LensflareElement(this.sunTexture.texture, this.params.sunSize, 0.0, sunColor));
-    this.lensFlare.addElement(new LensflareElement(this.sunTexture.texture, this.params.sunSize * 0.6, 0.1, sunColor));
-
-    const numSuns = this.randRange(1, 2);
-    for (let i = 0; i < numSuns; ++i) {
-      this.lensFlare.addElement(new LensflareElement(this.textureSun,
-        this.randRange(200, 500), this.randRange(-0.1, 0.2),
-        this.randomColor()));
+  /** Random hue for a flare layer. */
+  randomColor(useBase = false): THREE.Color {
+    const rng = this.rng;
+    if (useBase) {
+      const sunColor = this.params.color.getHSL({ h: 0, s: 0, l: 0 });
+      return new THREE.Color().setHSL(rng.range(sunColor.h, 1.0), rng.range(0.4, 0.7), 0.3);
     }
-
-    const numFlares = this.randRange(2, 5);
-    for (let i = 0; i < numFlares; ++i) {
-      this.lensFlare.addElement(new LensflareElement(this.textureFlare,
-        this.randRange(150, 400), this.randRange(-0.1, 0.2),
-        this.randomColor(true)));
-    }
-
-    const numLargeFlares = this.randRange(1, 3);
-    for (let i = 0; i < numLargeFlares; ++i) {
-      this.lensFlare.addElement(new LensflareElement(this.textureBlur,
-        this.randRange(200, 500), this.randRange(0.05, 0.4),
-        this.randomColor()));
-    }
-
-    const numSmallFlares = this.randRange(2, 6);
-    for (let i = 0; i < numSmallFlares; ++i) {
-      this.lensFlare.addElement(new LensflareElement(this.textureBlur,
-        this.randRange(80, 250), this.randRange(-0.05, -0.2),
-        this.randomColor(true)));
-    }
-
-    const numRings = this.randRange(4, 10);
-    for (let i = 0; i < numRings; ++i) {
-      this.lensFlare.addElement(new LensflareElement(this.textureRing,
-        this.randRange(150, 450), this.randRange(-0.1, 0.3),
-        this.randomColor()));
-    }
-
-    this.lensFlare.position.set(-20000, 20000, 20000);
-
-    this.add(this.lensFlare);
+    return new THREE.Color().setHSL(rng.range(0, 1), rng.range(0.3, 0.6), 0.25);
   }
 
-  randomColor(use_base = false) {
-    if (use_base) {
-      let sunColor = this.params.color.getHSL({ h: 0, s: 0, l: 0 });
-      return new THREE.Color().setHSL(this.randRange(sunColor.h, 1.0), this.randRange(0.4, 0.7), 0.3);
-    } else {
-      return new THREE.Color().setHSL(this.randRange(0, 1), this.randRange(0.3, 0.6), 0.25);
-    }
-  }
-
-  randRange(low, high) {
-    let range = high - low;
-    let n = Math.random() * range;
-    return low + n;
-  }
-
-  generateTexture() {
+  generateTexture(): void {
     this.sunTexture.generateTexture({});
   }
 
-  updateMaterial() {
-    // No-op
+  updateMaterial(): void {
+    // The flare owns its colours; nothing to push.
   }
 
-  randomizeColor() {
-    this.params.color.setHSL(this.randRange(0.0, 1.0), 0.6, 0.8);
-
+  randomizeColor(): void {
+    this.params.color.setHSL(this.rng.range(0.0, 1.0), 0.6, 0.8);
     this.updateMaterial();
   }
 
-  render() {
-    this.remove(this.lensFlare);
+  render(): void {
+    if (this.lensFlare) {
+      this.remove(this.lensFlare);
+    }
 
     this.generateTexture();
     this.createLensFlare();
+  }
+
+  private createLensFlare(): void {
+    const rng = this.rng;
+    const sunColor = this.randomColor();
+    this.params.sunSize = Math.round(rng.range(700, 1200));
+
+    const flare = new Lensflare();
+    flare.addElement(new LensflareElement(this.sunTexture.texture, this.params.sunSize, 0.0, sunColor));
+    flare.addElement(new LensflareElement(this.sunTexture.texture, this.params.sunSize * 0.6, 0.1, sunColor));
+
+    const addLayers = (
+      count: number,
+      texture: THREE.Texture,
+      size: [number, number],
+      distance: [number, number],
+      useBase: boolean,
+      colour: () => THREE.Color
+    ) => {
+      for (let i = 0; i < count; i += 1) {
+        flare.addElement(new LensflareElement(texture, rng.range(...size), rng.range(...distance), colour()));
+      }
+      void useBase;
+    };
+
+    addLayers(rng.int(1, 2), this.textureSun, [200, 500], [-0.1, 0.2], false, () => this.randomColor());
+    addLayers(rng.int(2, 5), this.textureFlare, [150, 400], [-0.1, 0.2], true, () => this.randomColor(true));
+    addLayers(rng.int(1, 3), this.textureBlur, [200, 500], [0.05, 0.4], false, () => this.randomColor());
+    addLayers(rng.int(2, 6), this.textureBlur, [80, 250], [-0.2, -0.05], true, () => this.randomColor(true));
+    addLayers(rng.int(4, 10), this.textureRing, [150, 450], [-0.1, 0.3], false, () => this.randomColor());
+
+    flare.position.set(-20000, 20000, 20000);
+    this.lensFlare = flare;
+    this.add(flare);
   }
 }

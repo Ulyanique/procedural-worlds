@@ -1,16 +1,10 @@
 // @ts-nocheck
 import * as THREE from 'three';
 
-import NebulaTexture from "../tools/NebulaTexture";
+import NebulaTexture from '../tools/NebulaTexture';
 
 export default class SimpleNebula extends THREE.Object3D {
-  constructor(
-    random,
-    radius = 45000.0,
-    detail = 6,
-    widthSegments = 64,
-    heightSegments = 64
-  ) {
+  constructor(random, radius = 45000.0, detail = 6, widthSegments = 64, heightSegments = 64) {
     super();
 
     this.resolution = 1024;
@@ -20,7 +14,7 @@ export default class SimpleNebula extends THREE.Object3D {
       speed: 0.1,
       mixScale: this.randRange(1.0, 3.0),
       opacity: 1.0,
-      showTextureMap: false
+      showTextureMap: false,
     };
 
     this.nebulaTexture = new NebulaTexture();
@@ -28,12 +22,14 @@ export default class SimpleNebula extends THREE.Object3D {
 
     this.materials = [];
     for (let i = 0; i < 6; ++i) {
-      this.materials.push(new THREE.MeshBasicMaterial({
-        map: this.nebulaTexture.texture,
-        side: THREE.BackSide,
-        transparent: true,
-        opacity: this.params.opacity
-      }));
+      this.materials.push(
+        new THREE.MeshBasicMaterial({
+          map: this.nebulaTexture.texture,
+          side: THREE.BackSide,
+          transparent: true,
+          opacity: this.params.opacity,
+        })
+      );
     }
 
     this.geometry = new THREE.BoxGeometry(10000, 10000, 10000);
@@ -44,13 +40,16 @@ export default class SimpleNebula extends THREE.Object3D {
   }
 
   createControls() {
-    let nebulaFolder = window.gui.addFolder('Nebula');
+    const nebulaFolder = window.gui.addFolder('Nebula');
 
-    nebulaFolder.add(this.params, "opacity", 0.0, 1.0).step(0.01).onChange(value => {
-      this.updateMaterial();
-    });
+    nebulaFolder
+      .add(this.params, 'opacity', 0.0, 1.0)
+      .step(0.01)
+      .onChange((value) => {
+        this.updateMaterial();
+      });
 
-    nebulaFolder.add(this.params, "showTextureMap").onChange(value => {
+    nebulaFolder.add(this.params, 'showTextureMap').onChange((value) => {
       if (this.nebulaTexture) {
         this.nebulaTexture.visibleCanvas(value);
       }
@@ -78,8 +77,8 @@ export default class SimpleNebula extends THREE.Object3D {
   }
 
   randRange(low, high) {
-    let range = high - low;
-    let n = window.rng() * range;
+    const range = high - low;
+    const n = window.rng() * range;
     return low + n;
   }
-};
+}

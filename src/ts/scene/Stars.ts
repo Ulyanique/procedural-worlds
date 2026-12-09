@@ -1,83 +1,98 @@
-// @ts-nocheck
 import * as THREE from 'three';
 
-import vertShader from '!raw-loader!../shaders/stars.vert'
-import fragShader from '!raw-loader!../shaders/stars.frag'
+import { STARS_DEFAULTS } from '../config/appearance';
+import type { Rng } from '../core/Rng';
+import type { Folder } from '../ui/gui';
+import { createSphereGeometry } from './sphereGeometry';
 
+import vertShader from '!raw-loader!../shaders/stars.vert';
+import fragShader from '!raw-loader!../shaders/stars.frag';
+
+const CUBE_FACES = 6;
+const GEOMETRY_SEGMENTS = 32;
+/** Offset between per-face seeds so neighbouring faces never line up. */
+const FACE_SEED_STRIDE = 73.137;
+
+export interface StarsContext {
+  rng: Rng;
+  gui?: { addFolder(name: string): Folder };
+}
+
+/**
+ * Star field skybox.
+ *
+ * The per-face seed was previously generated with `Math.random()`, so the sky
+ * was the one thing a shared `?seed=` could not reproduce. It now comes from
+ * the seeded RNG.
+ */
 export default class Stars extends THREE.Object3D {
+  radius: number;
+  time = 0.0;
+  timeSpeed = 0.005;
+  seed = 0;
 
-  constructor() {
+  readonly params = { ...STARS_DEFAULTS };
+  readonly materials: THREE.ShaderMaterial[] = [];
+  readonly geometry: THREE.BufferGeometry;
+  readonly sphere: THREE.Mesh;
+
+  private readonly rng: Rng;
+
+  constructor(ctx: StarsContext) {
     super();
 
-    this.radius = 50000;
-    this.time = 0.0;
+    this.rng = ctx.rng.fork('stars');
+    this.radius = this.params.radius;
 
-    this.params = {
-      visible: true,
-      rotate: true,
-      rotationSpeed: 0.0003,
-    };
-
-    // 6 materials — one per BoxGeometry face, each with a different seed offset
-    this.materials = [];
-    for (let i = 0; i < 6; ++i) {
-      this.materials.push(new THREE.ShaderMaterial({
-        uniforms: {
-          seed: { value: i * 73.137 },
-          time: { value: 0.0 },
-        },
-        vertexShader:   vertShader,
-        fragmentShader: fragShader,
-        transparent: true,
-        depthWrite:  false,
-        side: THREE.BackSide,
-      }));
+    for (let i = 0; i < CUBE_FACES; i += 1) {
+      this.materials.push(
+        new THREE.ShaderMaterial({
+          uniforms: {
+            seed: { value: i * FACE_SEED_STRIDE },
+            time: { value: 0.0 },
+          },
+          vertexShader: vertShader,
+          fragmentShader: fragShader,
+          transparent: true,
+          depthWrite: false,
+          side: THREE.BackSide,
+        })
+      );
     }
 
-    this.geometry = new THREE.BoxGeometry(1, 1, 1, 32, 32, 32);
-    const pos = this.geometry.attributes.position.array;
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.length; i += 3) {
-      v.set(pos[i], pos[i + 1], pos[i + 2]).normalize().multiplyScalar(this.radius);
-      pos[i] = v.x; pos[i + 1] = v.y; pos[i + 2] = v.z;
-    }
-    this.geometry.attributes.position.needsUpdate = true;
-    this.geometry.computeVertexNormals();
+    this.geometry = createSphereGeometry(this.radius, GEOMETRY_SEGMENTS);
     this.sphere = new THREE.Mesh(this.geometry, this.materials);
     this.add(this.sphere);
 
-    this.createControls();
+    this.createControls(ctx);
   }
 
-  createControls() {
-    let starsFolder = window.gui.addFolder('Stars');
-    starsFolder.add(this.params, "visible").onChange(value => {
+  private createControls(ctx: StarsContext): void {
+    const folder = ctx.gui?.addFolder('Stars');
+    if (!folder) return;
+
+    folder.add(this.params, 'visible').onChange((value: boolean) => {
       this.sphere.visible = value;
     });
-    starsFolder.add(this.params, "rotate");
-    starsFolder.add(this.params, 'rotationSpeed', -0.01, 0.01);
+    folder.add(this.params, 'rotate');
+    folder.add(this.params, 'rotationSpeed', -0.01, 0.01);
   }
 
-  update() {
+  update(): void {
     if (this.params.rotate) {
       this.rotation.y += this.params.rotationSpeed;
     }
-    this.time += 0.005;
-    for (let i = 0; i < 6; ++i) {
+    this.time += this.timeSpeed;
+    for (let i = 0; i < CUBE_FACES; i += 1) {
       this.materials[i].uniforms.time.value = this.time;
     }
   }
 
-  render(props) {
-    // Reseed star pattern on each generate
-    const seed = Math.random() * 1000;
-    for (let i = 0; i < 6; ++i) {
-      this.materials[i].uniforms.seed.value = seed + i * 73.137;
+  /** Re-seeds the star pattern for the current world (deterministic). */
+  render(_props: Record<string, unknown> = {}): void {
+    this.seed = this.rng.range(0, 1000);
+    for (let i = 0; i < CUBE_FACES; i += 1) {
+      this.materials[i].uniforms.seed.value = this.seed + i * FACE_SEED_STRIDE;
     }
-  }
-
-  randRange(low, high) {
-    let range = high - low;
-    return low + Math.random() * range;
   }
 }

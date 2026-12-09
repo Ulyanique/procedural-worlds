@@ -1,11 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+// Self-hosted Inter: the build must not depend on fonts.googleapis.com, which is
+// unreachable in offline/CI sandboxes and adds two render-blocking requests.
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-700.css';
 
-// Import bootstrap
-@import 'bootstrap/scss/bootstrap';
+// The page uses exactly three Bootstrap classes (`btn`, `btn-primary`,
+// `text-center`, plus the `.container` wrapper) and every element already has an
+// id-based rule in `_global.scss`. Importing all of Bootstrap shipped 221 KiB of
+// CSS for them; `_bootstrap-overrides.scss` styles the rest.
 
-@import "variables.scss";
-@import "mixins.scss";
-@import "global.scss";
-@import "dat.scss";
+@import 'variables.scss';
+@import 'mixins.scss';
+@import 'global.scss';
+@import 'dat.scss';
 
-@import "bootstrap-overrides.scss";
+@import 'bootstrap-overrides.scss';

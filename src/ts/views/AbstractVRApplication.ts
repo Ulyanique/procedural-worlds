@@ -1,16 +1,13 @@
 // @ts-nocheck
-import * as THREE from "three";
-import 'three/examples/js/controls/VRControls'
-import 'three/examples/js/effects/VREffect'
-import 'webvr-polyfill'
-import * as webvrui from 'webvr-ui'
-import RenderQueue from "../utils/RenderQueue";
-
+import * as THREE from 'three';
+import 'three/examples/js/controls/VRControls';
+import 'three/examples/js/effects/VREffect';
+import 'webvr-polyfill';
+import * as webvrui from 'webvr-ui';
+import RenderQueue from '../core/RenderQueue';
 
 export default class AbstractVRApplication {
-
   constructor(opts = {}) {
-
     this.renderQueue = new RenderQueue();
     window.renderQueue = this.renderQueue;
 
@@ -29,13 +26,13 @@ export default class AbstractVRApplication {
     const uiVR = `<div id="ui">
                         <div id="vr-button"></div>
                         <a id="magic-window" href="#">Try it without a headset</a>
-                      </div>`
+                      </div>`;
     document.body.insertAdjacentHTML('beforeend', uiVR);
 
     const uiOptions = {
       color: 'black',
       background: 'white',
-      corners: 'square'
+      corners: 'square',
     };
 
     this._vrButton = new webvrui.EnterVRButton(this._renderer.domElement, uiOptions);
@@ -64,11 +61,21 @@ export default class AbstractVRApplication {
     // Abstract
   }
 
-  get renderer() { return this._renderer; }
-  get camera() { return this._camera; }
-  get scene() { return this._scene; }
-  get effect() { return this._effect; }
-  get controls() { return this._controls; }
+  get renderer() {
+    return this._renderer;
+  }
+  get camera() {
+    return this._camera;
+  }
+  get scene() {
+    return this._scene;
+  }
+  get effect() {
+    return this._effect;
+  }
+  get controls() {
+    return this._controls;
+  }
 
   onWindowResize() {
     this._camera.aspect = window.innerWidth / window.innerHeight;

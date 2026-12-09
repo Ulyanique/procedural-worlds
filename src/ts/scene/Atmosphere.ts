@@ -1,119 +1,150 @@
-// @ts-nocheck
 import * as THREE from 'three';
 
-import ColorGUIHelper from "../utils/ColorGUIHelper";
+import { ATMOSPHERE_DEFAULTS, ATMOSPHERE_RANGES, SHELL_RADII } from '../config/appearance';
+import type { Rng } from '../core/Rng';
+import type { Controller, Folder } from '../ui/gui';
+import ColorGUIHelper from '../utils/ColorGUIHelper';
+import vertShader from '!raw-loader!glslify-loader!../shaders/planet.vert';
+import fragShader from '!raw-loader!glslify-loader!../shaders/atmos.frag';
 
-import vertShader from '!raw-loader!glslify-loader!../shaders/planet.vert'
-import fragShader from '!raw-loader!glslify-loader!../shaders/atmos.frag'
+export interface AtmosphereContext {
+  rng: Rng;
+  gui?: { addFolder(name: string): Folder };
+}
 
+type AtmosphereValues = Omit<typeof ATMOSPHERE_DEFAULTS, 'color'>;
+
+export interface AtmosphereParams extends AtmosphereValues {
+  color: THREE.Color;
+}
+
+/** Rayleigh-style scattering shell wrapped around the planet. */
 export default class Atmosphere extends THREE.Object3D {
+  radius: number;
+  time = 0.0;
 
-  constructor(radius = 1120.0) {
+  readonly params: AtmosphereParams = {
+    ...ATMOSPHERE_DEFAULTS,
+    color: new THREE.Color(ATMOSPHERE_DEFAULTS.color),
+  };
+
+  readonly material: THREE.ShaderMaterial;
+  readonly geometry: THREE.IcosahedronGeometry;
+  readonly sphere: THREE.Mesh;
+
+  private readonly rng: Rng;
+
+  constructor(ctx: AtmosphereContext, radius = SHELL_RADII.atmosphere) {
     super();
 
+    this.rng = ctx.rng.fork('atmosphere');
     this.radius = radius;
-    this.time = 0.0;
-
-    this.params = {
-      visible: true,
-      speed: 0.1,
-      color: new THREE.Color(0x00ffff),
-      opacity: 0.31,
-      atmo1: 0.5,
-      atmo2: 0.5,
-      atmo3: 1.0,
-      atmo4: 0.25,
-      atmo5: 0.01
-    };
 
     this.material = new THREE.ShaderMaterial({
       uniforms: {
-        "time": {type: "f", value: this.time},
-        "atmo1": {type: "f", value: this.params.atmo1},
-        "atmo2": {type: "f", value: this.params.atmo2},
-        "atmo3": {type: "f", value: this.params.atmo3},
-        "atmo4": {type: "f", value: this.params.atmo4},
-        "atmo5": {type: "f", value: this.params.atmo5},
-        "alpha": {type: "f", value: this.params.opacity},
-        "color": {type: "c", value: this.params.color}
+        time: { value: this.time },
+        atmo1: { value: this.params.atmo1 },
+        atmo2: { value: this.params.atmo2 },
+        atmo3: { value: this.params.atmo3 },
+        atmo4: { value: this.params.atmo4 },
+        atmo5: { value: this.params.atmo5 },
+        alpha: { value: this.params.opacity },
+        color: { value: this.params.color },
       },
       vertexShader: vertShader,
       fragmentShader: fragShader,
       transparent: true,
-      blending: THREE.AdditiveBlending
+      blending: THREE.AdditiveBlending,
     });
 
     this.geometry = new THREE.IcosahedronGeometry(this.radius, 7);
     this.sphere = new THREE.Mesh(this.geometry, this.material);
-    // this.sphere.scale.set(this.radius, this.radius, this.radius);
     this.add(this.sphere);
 
-    this.createControls();
+    this.createControls(ctx);
   }
 
-  createControls() {
-    let atmosFolder = window.gui.addFolder('Atmosphere');
+  private createControls(ctx: AtmosphereContext): void {
+    const folder = ctx.gui?.addFolder('Atmosphere');
+    if (!folder) return;
 
-    atmosFolder.add(this.params, "visible").onChange(value => {
+    folder.add(this.params, 'visible').onChange((value: boolean) => {
       this.sphere.visible = value;
     });
 
-    atmosFolder.addColor(new ColorGUIHelper(this.params, "color"), "color").listen().onChange(value => {
-      this.updateMaterial();
-    });
+    // lil-gui mutates the object it is given; the helper keeps `params.color`
+    // in sync instead of writing into a throw-away literal.
+    folder
+      .addColor(new ColorGUIHelper(this.params, 'color'), 'color')
+      .listen()
+      .onChange(() => this.updateMaterial());
 
-    atmosFolder.add(this.params, "opacity", 0.0, 1.0).step(0.01).listen().onChange(value => {
-      this.updateMaterial();
-    });
+    folder
+      .add(this.params, 'opacity', 0.0, 1.0)
+      .step(0.01)
+      .listen()
+      .onChange(() => this.updateMaterial());
 
-    const atmosFields = ["atmo1", "atmo2", "atmo3", "atmo4", "atmo5"];
-    for (let i = 0; i < atmosFields.length; ++i) {
-      atmosFolder.add(this.params, atmosFields[i], 0.0, 3.0).step(0.01).listen().onChange(value => {
-        this.updateMaterial();
-      });
+    for (const field of ['atmo1', 'atmo2', 'atmo3', 'atmo4', 'atmo5'] as const) {
+      folder
+        .add(this.params, field, 0.0, 3.0)
+        .step(0.01)
+        .listen()
+        .onChange(() => this.updateMaterial());
     }
   }
 
-  update() {
+  update(): void {
     this.time += this.params.speed;
     this.material.uniforms.time.value = this.time;
   }
 
-  updateMaterial() {
-    this.material.uniforms.time.value = this.time;
-    this.material.uniforms.atmo1.value = this.params.atmo1;
-    this.material.uniforms.atmo2.value = this.params.atmo2;
-    this.material.uniforms.atmo3.value = this.params.atmo3;
-    this.material.uniforms.atmo4.value = this.params.atmo4;
-    this.material.uniforms.atmo5.value = this.params.atmo5;
-    this.material.uniforms.alpha.value = this.params.opacity;
-    this.material.uniforms.color.value = this.params.color;
+  updateMaterial(): void {
+    const uniforms = this.material.uniforms;
+    uniforms.time.value = this.time;
+    uniforms.atmo1.value = this.params.atmo1;
+    uniforms.atmo2.value = this.params.atmo2;
+    uniforms.atmo3.value = this.params.atmo3;
+    uniforms.atmo4.value = this.params.atmo4;
+    uniforms.atmo5.value = this.params.atmo5;
+    uniforms.alpha.value = this.params.opacity;
+    uniforms.color.value = this.params.color;
   }
 
-  randRange(low, high) {
-    let range = high - low;
-    let n = window.rng() * range;
-    return low + n;
-  }
-
-  randomizeColor() {
-    this.params.color.setRGB(
-      this.randRange(0.5, 1.0),
-      this.randRange(0.5, 1.0),
-      this.randRange(0.5, 1.0)
-    );
-
-    this.updateMaterial();
-  }
-
-  randomize() {
-    this.params.atmo1 = this.randRange(0.0, 1.0);
-    this.params.atmo2 = this.randRange(0.0, 1.0);
-    this.params.atmo3 = this.randRange(0.3, 1.5); // floor: limb scattering term must survive
-    this.params.atmo4 = this.randRange(0.2, 1.0); // floor: final multiplier, 0 = invisible
-    this.params.atmo5 = this.randRange(0.1, 2.0);
+  /** Rolls scattering coefficients inside their artist-approved envelope. */
+  randomize(): void {
+    const rng = this.rng;
+    this.params.atmo1 = rng.range(...ATMOSPHERE_RANGES.atmo1);
+    this.params.atmo2 = rng.range(...ATMOSPHERE_RANGES.atmo2);
+    // Floors keep the limb term and the final multiplier visible.
+    this.params.atmo3 = rng.range(...ATMOSPHERE_RANGES.atmo3);
+    this.params.atmo4 = rng.range(...ATMOSPHERE_RANGES.atmo4);
+    this.params.atmo5 = rng.range(...ATMOSPHERE_RANGES.atmo5);
 
     this.randomizeColor();
   }
+
+  randomizeColor(): void {
+    this.params.color.setRGB(rngChannel(this.rng), rngChannel(this.rng), rngChannel(this.rng));
+    this.updateMaterial();
+  }
+
+  /** Adopt a parameter block produced by `WorldGenerator`. */
+  applyParams(values: { color: number | THREE.Color } & AtmosphereValues): void {
+    this.params.atmo1 = values.atmo1;
+    this.params.atmo2 = values.atmo2;
+    this.params.atmo3 = values.atmo3;
+    this.params.atmo4 = values.atmo4;
+    this.params.atmo5 = values.atmo5;
+    if (values.color instanceof THREE.Color) {
+      this.params.color.copy(values.color);
+    } else {
+      this.params.color.setHex(values.color);
+    }
+    this.updateMaterial();
+  }
 }
 
+function rngChannel(rng: Rng): number {
+  return rng.range(0.5, 1.0);
+}

@@ -9,18 +9,17 @@ const imgSkyboxPy = require('../../assets/textures/space/dark-s_py.jpg');
 const imgSkyboxPz = require('../../assets/textures/space/dark-s_pz.jpg');
 
 export default class SkyBox extends THREE.Object3D {
-  constructor(
-    radius = 3750,
-    widthSegments = 64,
-    heightSegments = 64,
-  ) {
+  constructor(radius = 3750, widthSegments = 64, heightSegments = 64) {
     super();
-    let loader = new THREE.CubeTextureLoader();
+    const loader = new THREE.CubeTextureLoader();
 
     const textureCube = loader.load([
-      imgSkyboxPx, imgSkyboxNx,
-      imgSkyboxPy, imgSkyboxNy,
-      imgSkyboxPz, imgSkyboxNz
+      imgSkyboxPx,
+      imgSkyboxNx,
+      imgSkyboxPy,
+      imgSkyboxNy,
+      imgSkyboxPz,
+      imgSkyboxNz,
     ]);
     this.mesh = new THREE.Mesh(
       new THREE.SphereGeometry(radius, widthSegments, heightSegments),
@@ -28,7 +27,7 @@ export default class SkyBox extends THREE.Object3D {
         color: 0xffffff,
         envMap: textureCube,
         side: THREE.BackSide,
-        transparent: true
+        transparent: true,
       })
     );
     this.add(this.mesh);
@@ -37,4 +36,4 @@ export default class SkyBox extends THREE.Object3D {
   update(dt = 0) {
     // No-op
   }
-};
+}

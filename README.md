@@ -13,10 +13,10 @@ A WebGL-based procedural planet generator built with Three.js. Every world is un
 - **Physically-based rendering** — `MeshStandardMaterial` with per-face normal, roughness, metalness, and displacement maps
 - **Dynamic atmosphere & clouds** — configurable Rayleigh-style scattering shell + volumetric cloud layer with parallax depth
 - **Procedural sky** — full-sky nebula skydome + star field density modulated by the nebula map + animated lens-flare sun
-- **VR support** — WebVR-compatible via `mainVR.ts` and `webvr-polyfill`
+- **Archived VR prototype** — `mainVR.ts` is kept as a reference, but the WebVR dependencies are intentionally not installed and VR is not part of the shipped app
 - **Live controls** — lil-GUI panel for resolution, water level, displacement, noise, atmosphere, cloud parameters, and more
 
-See [DESIGN.md](DESIGN.md) for architecture and technical details.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for architecture and technical details.
 
 ---
 
@@ -27,6 +27,9 @@ npm install
 npm start        # dev server at localhost:8080
 npm run build    # production bundle → dist/
 npm run deploy   # build + push to GitHub Pages
+
+npm run check    # lint + typecheck + tests + build (same gate as CI)
+npm run test:coverage
 ```
 
 Press **Space** or click **New** to generate a random world. Type a seed in the GUI or share the URL.
@@ -35,12 +38,12 @@ Press **Space** or click **New** to generate a random world. Type a seed in the 
 
 ## Controls
 
-| Input | Action |
-| --- | --- |
-| Space | New random planet |
-| H | Show/hide GUI |
-| Left drag | Orbit camera |
-| Scroll | Zoom |
+| Input     | Action            |
+| --------- | ----------------- |
+| Space     | New random planet |
+| H         | Show/hide GUI     |
+| Left drag | Orbit camera      |
+| Scroll    | Zoom              |
 
 ---
 
